@@ -3,6 +3,7 @@
 // Story tab shows the groups the viewer has switched on, in the list and on the chart's marker rail.
 import type { Game, GameBreak, Play } from '../espn/model';
 import { periodLabel, teamFromCode } from '../espn/model';
+import { BIG_MOMENT_GROUPS } from '../tuning';
 
 export type MomentKind =
   | 'td'
@@ -400,6 +401,19 @@ export function railMarks(ms: Moment[], at: (m: Moment) => number, width: number
   // More than the rail can space out (a 358px rail fits about 25): overlap rather than leave the rail.
   for (const k of kept) k.px = Math.max(0, k.px);
   return kept;
+}
+
+// ---- big moments (streamer reactions) ---------------------------------------------------------------------------
+
+/** A big moment, the kind that gets a ▶ per streamer: an event in one of the chip groups `BIG_MOMENT_GROUPS` names
+ *  (../tuning). The one predicate; everything else asks it. */
+export function isBigMoment(m: Moment): boolean {
+  return m.groups.some((g) => BIG_MOMENT_GROUPS.includes(g));
+}
+
+/** The plays with at least one big moment. */
+export function bigPlayIds(ms: readonly Moment[]): Set<string> {
+  return new Set(ms.filter(isBigMoment).map((m) => m.play.id));
 }
 
 // ---- filters ----------------------------------------------------------------------------------------------------

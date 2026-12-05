@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "about": "Streamers whose game-stream VODs Gridiron can line up with the plays. channelId and handle are YouTube's; team is ESPN's abbreviation for the team they root for. A pasted link whose channel matches a handle here takes this name.",
+  "streamers": [
+    { "channelId": "UCg6jOxpPC46mnBs9NsgLcvg", "name": "Tom Grossi", "short": "Grossi", "handle": "@TomGrossiComedy", "team": "GB" },
+    { "channelId": "UC8a87KN4-w-ExcGufTeX9KQ", "name": "UrinatingTree", "short": "UTree", "handle": "@UrinatingTree", "team": "PIT" },
+    { "channelId": "UCew5br5cO1ZKO7Z_F1WA8Bg", "name": "ThatsGoodSports", "short": "TGS", "handle": "@thatsgoodsports", "team": "DEN" }
+  ]
+}

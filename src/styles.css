@@ -611,6 +611,97 @@ img { display: block; }
 .chips .chip.is-on .mk { --ta: var(--tx); }
 .chips .mk-shape { scale: .75; }
 
+/* the zoom: an overview strip of the whole game under the rail, with the chart's window drawn on it; a Zoom / Full button */
+.wp-zoom { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+.wp-brush { position: relative; flex: 1; min-width: 0; touch-action: none; cursor: grab; user-select: none; }
+.wp-brush::before { content: ""; position: absolute; inset: -4px 0 -8px; } /* a taller tap than it looks */
+.wp-brush:active { cursor: grabbing; }
+.wp-brush svg { display: block; }
+.wp-brush-line { fill: none; stroke: var(--tx2); stroke-width: 1.25; }
+.wp-brush-q { stroke: var(--line2); stroke-width: 1; }
+.wp-brush-dim { fill: var(--bg); fill-opacity: .72; }
+.wp-brush-win { fill: none; stroke: var(--tx2); stroke-width: 1.5; rx: 2; }
+.is-zoomed .wp-brush-win { stroke: var(--tx); }
+.wp-zoom-btn {
+  flex: none; min-width: 52px; height: 28px; padding: 0 8px; margin: -5px 0; text-align: center;
+  font: 700 12px/1 var(--disp); letter-spacing: .12em; text-transform: uppercase; color: var(--tx2);
+  box-shadow: inset 0 0 0 1px var(--line2); border-radius: 14px;
+}
+.wp-zoom-btn:hover { color: var(--tx); }
+.is-zoomed .wp-zoom-btn { color: var(--tx); box-shadow: inset 0 0 0 1px var(--tx3); }
+/* a key play with streamer reactions: a small play glyph on its rail marker */
+.mk-react {
+  position: absolute; bottom: 3px; right: 4px; width: 0; height: 0; border: solid transparent;
+  border-width: 3.5px 0 3.5px 6px; border-left-color: var(--tx); filter: drop-shadow(0 0 1px var(--bg));
+}
+
+/* streamer reactions: a ▶ per streamer on a big moment's row; "~" marks a rough guess (not synced yet) */
+.kp-react { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.react-go {
+  display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 11px 0 9px; border-radius: 16px;
+  font: 700 13px/1 var(--disp); letter-spacing: .1em; text-transform: uppercase; color: var(--tx);
+  background: var(--s2); border: 1px solid var(--tx3);
+}
+.react-go:hover { background: var(--s1); border-color: var(--tx2); }
+.react-go.is-guess, .react-go.is-unset { color: var(--tx2); background: none; border-style: dashed; border-color: var(--line2); }
+.react-tri { width: 0; height: 0; border: solid transparent; border-width: 4.5px 0 4.5px 7px; border-left-color: currentColor; }
+.react-approx { margin-right: -3px; color: var(--warn); }
+/* the player, docked above the bottom bar: the video left, the moment and Sync here right, the streamers under both */
+.react-panel {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(56px + env(safe-area-inset-bottom, 0px)); z-index: 25;
+  width: min(100%, 560px); display: grid; grid-template-columns: minmax(0, 56%) minmax(0, 1fr); gap: 8px 10px;
+  padding: 10px var(--gr, 16px) 10px var(--gl, 16px); background: var(--page); border-top: 1px solid var(--line2);
+  box-shadow: 0 -12px 24px rgb(0 0 0 / .35);
+}
+.react-video { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 3px; overflow: hidden; }
+.react-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+.react-side { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.react-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; font: 700 14px/1.1 var(--disp); letter-spacing: .08em; text-transform: uppercase; }
+.react-head b { white-space: nowrap; }
+.react-who { color: var(--tx2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.react-close { margin: -10px -8px -10px auto; width: 36px; height: 36px; flex: none; text-align: center; font: 400 22px/1 var(--body); color: var(--tx2); }
+.react-close:hover { color: var(--tx); }
+.react-note { font-size: 12px; line-height: 1.3; color: var(--tx2); }
+.react-note.is-guess, .react-note.is-unset { color: var(--warn); }
+.react-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: auto; }
+.react-sync {
+  min-height: 36px; padding: 0 12px; border-radius: 18px; font: 700 13px/1 var(--disp); letter-spacing: .1em; text-transform: uppercase;
+  color: var(--on-ta); background: var(--hi);
+}
+.react-sync:disabled { opacity: .45; cursor: default; }
+.react-at { font-weight: 500; letter-spacing: .04em; }
+.react-yt { font: 700 12px/1 var(--disp); letter-spacing: .12em; text-transform: uppercase; color: var(--tx2); text-decoration: underline; text-underline-offset: 2px; }
+.react-tabs { grid-column: 1 / -1; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.react-tab {
+  flex: none; height: 32px; padding: 0 12px; border-radius: 16px; font: 700 13px/1 var(--disp); letter-spacing: .1em; text-transform: uppercase;
+  color: var(--tx3); border: 1px dashed var(--line2);
+}
+.react-tab.is-on { color: var(--tx); background: var(--s2); border: 1px solid var(--tx3); }
+/* the page leaves room under the list for the docked player */
+.has-react { padding-bottom: calc(64px + var(--react-h, 220px) + env(safe-area-inset-bottom, 0px)); } /* --react-h: the panel's measured height */
+@media (max-width: 420px) { .react-side .react-note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; } }
+/* a live game: one line saying why there are no reactions yet */
+.react-live { padding: 10px 0 2px; font-size: 13px; line-height: 1.35; color: var(--tx3); }
+/* the Reactions fold: the game's VODs, then a box to paste another */
+.react-list { list-style: none; margin: 0; padding: 0; }
+.react-vod { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.react-vod-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font: 700 15px/1.1 var(--disp); letter-spacing: .08em; text-transform: uppercase; }
+.react-team { font-weight: 500; font-size: 13px; color: var(--tx3); }
+.react-state { margin-left: auto; font-size: 13px; color: var(--warn); }
+.react-state.is-synced { color: var(--live); }
+.react-title { margin-top: 4px; font-size: 13px; line-height: 1.35; color: var(--tx2); overflow-wrap: anywhere; }
+.react-vod-actions { display: flex; gap: 14px; margin-top: 6px; }
+.react-link { min-height: 32px; font: 700 12px/1 var(--disp); letter-spacing: .12em; text-transform: uppercase; color: var(--tx2); text-decoration: underline; text-underline-offset: 2px; }
+.react-add { display: flex; gap: 8px; margin-top: 12px; }
+.react-input {
+  flex: 1; min-width: 0; height: 40px; padding: 0 10px; font: 400 15px/1 var(--body); color: var(--tx);
+  background: var(--s1); border: 1px solid var(--line2); border-radius: 3px;
+}
+.react-input::placeholder { color: var(--tx3); }
+.react-add-btn { flex: none; height: 40px; padding: 0 14px; font: 700 14px/1 var(--disp); letter-spacing: .12em; text-transform: uppercase; box-shadow: inset 0 0 0 1px var(--tx3); border-radius: 3px; }
+.react-add-btn:disabled { color: var(--tx3); box-shadow: inset 0 0 0 1px var(--line2); cursor: default; }
+.react-problem { margin-top: 8px; font-size: 13px; color: var(--bad); }
+
 /* a highlight clip: ESPN's thumbnail, a play glyph, the length; it opens ESPN's own player */
 .clip { position: relative; display: block; width: 96px; height: 54px; border-radius: 3px; overflow: hidden; background: var(--s2); flex: none; }
 .clip img { width: 100%; height: 100%; object-fit: cover; }

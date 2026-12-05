@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "event": "401873083",
+  "about": "DEN @ PIT, 2026-11-27. streamStart is when each stream went live (YouTube's liveBroadcastDetails.startTimestamp, read 2026-11-27); lengthSec is the VOD's length.",
+  "vods": [
+    { "videoId": "CLllfrUUBHY", "channelId": "UCg6jOxpPC46mnBs9NsgLcvg", "streamStart": "2026-11-27T19:56:40Z", "lengthSec": 10774, "title": "Broncos vs Steelers Live Play by Play & Reaction" },
+    { "videoId": "48bAGee_J4I", "channelId": "UC8a87KN4-w-ExcGufTeX9KQ", "streamStart": "2026-11-27T19:44:33Z", "lengthSec": 13484, "title": "Denver Broncos vs Pittsburgh Steelers - Uma McCarthumae" },
+    { "videoId": "GAm2gDXTHGE", "channelId": "UCew5br5cO1ZKO7Z_F1WA8Bg", "streamStart": "2026-11-27T20:00:24Z", "lengthSec": 10819, "title": "Steelers vs Broncos: Live Play by Play & Reaction" }
+  ]
+}

@@ -2,8 +2,9 @@
 // penalty, how the punt ended), and ESPN's highlight clip when there is one (a thumbnail that opens ESPN's own
 // player). Quarter dividers between them. Above the list, the filter chips; the chart and the chips stay pinned
 // while the list scrolls under them.
+import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
-import type { Game } from '../espn/model';
+import type { Game, Play } from '../espn/model';
 import { periodLabel } from '../espn/model';
 import type { Clip } from '../espn/clips';
 import { GROUP_LABEL, GROUP_SHAPE, GROUPS, type MomentGroup, type StoryRow } from '../stats/moments';
@@ -17,6 +18,8 @@ export function KeyPlays({
   clips,
   selected,
   onSelect,
+  reactIds,
+  renderReact,
 }: {
   g: Game;
   rows: StoryRow[];
@@ -25,7 +28,12 @@ export function KeyPlays({
   clips: Map<string, Clip>;
   selected: string | null;
   onSelect: (id: string | null) => void;
+  /** Big moments with streamer reactions (./Reactions): the first row of each such play carries the ▶s. */
+  reactIds?: Set<string>;
+  renderReact?: (p: Play) => ComponentChildren;
 }) {
+  // One play can have several rows (a touchdown and its try); its ▶s ride on the first one shown.
+  const reacted = new Set<string>();
   const list = useRef<HTMLOListElement>(null);
   // A marker tapped on the chart brings its row into view between the pinned chart and the dock, moving the page
   // only as far as it must (a row already in view stays put), so the chart never leaves the screen.
@@ -37,7 +45,8 @@ export function KeyPlays({
     if (!row) return;
     const pin = list.current.closest('.story')?.querySelector('.story-pin');
     const top = (pin?.getBoundingClientRect().bottom ?? 0) + 8;
-    const bottom = (document.querySelector('.dock')?.getBoundingClientRect().top ?? window.innerHeight) - 8;
+    // The docked reaction player (./Reactions), when open, sits above the dock and covers the list too.
+    const bottom = ((document.querySelector('.react-panel') ?? document.querySelector('.dock'))?.getBoundingClientRect().top ?? window.innerHeight) - 8;
     const r = row.getBoundingClientRect();
     const by = r.top < top ? r.top - top : r.bottom > bottom ? Math.min(r.bottom - bottom, r.top - top) : 0;
     if (by) window.scrollBy({ top: by, behavior: 'smooth' });
@@ -61,6 +70,8 @@ export function KeyPlays({
         const clip = m.primary ? clips.get(m.play.id) : undefined;
         const on = m.play.id === selected;
         const toggle = () => onSelect(on ? null : m.play.id);
+        const react = !!renderReact && !!reactIds?.has(m.play.id) && !reacted.has(m.play.id);
+        if (react) reacted.add(m.play.id);
         return (
           <li key={m.key} data-play={m.play.id} class={`kp kp-${m.kind}${on ? ' is-sel' : ''}`} style={teamVars(t)} onClick={toggle}>
             <span class={`mk mk-${m.kind} is-static`} aria-hidden="true">
@@ -99,6 +110,7 @@ export function KeyPlays({
               )}
             </div>
             {clip && <ClipThumb clip={clip} />}
+            {react && renderReact!(m.play)}
           </li>
         );
       })}

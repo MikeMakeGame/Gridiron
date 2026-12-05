@@ -1,46 +1,195 @@
 // Whole-game win probability. Home on top. Drag or tap to read any play. Under the chart, a rail of markers for the
 // story's events the filter chips leave on (scores, turnovers, big swings, ...), shaped like the drive caps.
+// Zoomable: pinch the chart (ctrl + wheel, or a trackpad pinch, on a desktop), or drag the window on the overview strip
+// under the rail; the rail's markers re-lay for the window. One finger on the chart still reads plays. The window's
+// arithmetic: ../timeline/zoom.
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { Game } from '../espn/model';
 import { periodLabel } from '../espn/model';
 import { useWidth } from '../hooks/usePoll';
 import { teamVars, wpText } from '../format';
 import { railMarks, type Moment } from '../stats/moments';
+import { brushDrag, brushMode, clampWin, fullWin, isFullWin, pinchWin, toSec, toX, zoomAround, type BrushMode, type Win } from '../timeline/zoom';
+import { BRUSH_EDGE_PX, BRUSH_H, BRUSH_H_SHORT, BRUSH_KEY_STEP, QUARTER_LABEL_MIN_SHARE, ZOOM_BUTTON_FACTOR, ZOOM_WHEEL_STEP } from '../tuning';
 
 export function WpChart({
   g,
   marks = [],
   clipIds,
+  reactIds,
   selected = null,
   onSelect,
+  onMarker,
   short = false,
 }: {
   g: Game;
   marks?: Moment[];
   clipIds?: Set<string>;
+  /** Plays with streamer reactions: their markers wear a small ▶. */
+  reactIds?: Set<string>;
   selected?: string | null;
   onSelect?: (playId: string | null) => void;
+  /** A marker tap (as opposed to a drag along the chart); defaults to `onSelect`. */
+  onMarker?: (playId: string | null) => void;
   /** A short screen (../hooks/usePoll `isShortScreen`, re-decided only on a rotation, so never mid-scroll). */
   short?: boolean;
 }) {
   const [ref, w] = useWidth<HTMLDivElement>();
+  // The overview strip is narrower than the chart (the Zoom button sits beside it), so it measures itself.
+  const [brushRef, bw] = useWidth<HTMLDivElement>();
   // On a short screen the pinned chart gives up height so the list under it keeps most of the screen.
   const H = short ? 64 : 96;
+  const BH = short ? BRUSH_H_SHORT : BRUSH_H;
   const pts = g.plays.filter((p) => p.wpHome != null);
+  // The whole game, overtime included (../espn/model `regulationSec` grows with the periods played).
   const span = g.regulationSec;
-  const x = (s: number) => (s / span) * w;
+  const [zoom, setZoom] = useState<Win | null>(null);
+  const win = zoom ? clampWin(zoom, span) : fullWin(span);
+  const zoomed = !isFullWin(win, span);
+  const x = (s: number) => toX(s, win, w);
   const y = (wp: number) => 4 + (1 - wp) * (H - 8);
+  const inWin = (s: number) => s >= win.s0 - 0.5 && s <= win.s1 + 0.5;
+
+  // A new game opens on the whole game.
+  useEffect(() => setZoom(null), [g.id]);
+
+  // A play picked outside the window (a row tapped in the list) brings the window to it.
+  useEffect(() => {
+    if (!zoom || !selected) return;
+    const p = g.plays.find((q) => q.id === selected);
+    if (!p || inWin(p.gameSec)) return;
+    const half = (win.s1 - win.s0) / 2;
+    setZoom(clampWin({ s0: p.gameSec - half, s1: p.gameSec + half }, span));
+  }, [selected]);
 
   const d = pts.length && w ? `M${x(0).toFixed(1)},${y(pts[0].wpHome!).toFixed(1)} ` + pts.map((p) => `L${x(p.gameSec).toFixed(1)},${y(p.wpHome!).toFixed(1)}`).join(' ') : '';
   const last = pts[pts.length - 1];
   const quarters = Math.ceil(span / 900);
 
-  const onPoint = (ev: PointerEvent) => {
+  // A scrub reads only the plays the window shows, so the pick never lands outside it and moves the window under the
+  // finger (the effect above recentres on a pick outside). A finger dragged past the chart's edge holds at the edge.
+  const pickAt = (clientX: number, el: Element) => {
     if (!pts.length || !w || !onSelect) return;
-    const r = (ev.currentTarget as HTMLElement).getBoundingClientRect();
-    const s = ((ev.clientX - r.left) / r.width) * span;
+    const r = el.getBoundingClientRect();
+    const s = Math.min(win.s1, Math.max(win.s0, toSec(clientX - r.left, win, r.width)));
+    const shown = pts.filter((p) => inWin(p.gameSec));
+    const pool = shown.length ? shown : pts;
     let best = 0;
-    for (let i = 1; i < pts.length; i++) if (Math.abs(pts[i].gameSec - s) < Math.abs(pts[best].gameSec - s)) best = i;
-    onSelect(pts[best].id);
+    for (let i = 1; i < pool.length; i++) if (Math.abs(pool[i].gameSec - s) < Math.abs(pool[best].gameSec - s)) best = i;
+    onSelect(pool[best].id);
+  };
+
+  // Pointers on the chart: one reads plays (as before), two pinch the window.
+  const fingers = useRef(new Map<number, number>());
+  const pinch = useRef<{ start: Win; a0: number; b0: number; ids: [number, number] } | null>(null);
+  const localX = (ev: PointerEvent) => ev.clientX - (ev.currentTarget as HTMLElement).getBoundingClientRect().left;
+  const onDown = (ev: PointerEvent) => {
+    fingers.current.set(ev.pointerId, localX(ev));
+    try {
+      (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId);
+    } catch {
+      // A pointer the browser already let go of; the chart still reads the moves it gets.
+    }
+    if (fingers.current.size === 2) {
+      const [[ia, a0], [ib, b0]] = [...fingers.current.entries()];
+      pinch.current = { start: win, a0, b0, ids: [ia, ib] };
+      return;
+    }
+    if (fingers.current.size === 1) pickAt(ev.clientX, ev.currentTarget as Element);
+  };
+  const onMove = (ev: PointerEvent) => {
+    if (fingers.current.has(ev.pointerId)) fingers.current.set(ev.pointerId, localX(ev));
+    const p = pinch.current;
+    if (p) {
+      const a1 = fingers.current.get(p.ids[0]);
+      const b1 = fingers.current.get(p.ids[1]);
+      if (a1 != null && b1 != null && w) setZoom(pinchWin(p.start, p.a0, p.b0, a1, b1, w, span));
+      return;
+    }
+    if (ev.buttons) pickAt(ev.clientX, ev.currentTarget as Element);
+  };
+  const onUp = (ev: PointerEvent) => {
+    fingers.current.delete(ev.pointerId);
+    // A pinch ends as soon as either of its two fingers lifts, whatever other fingers are down.
+    const p = pinch.current;
+    if (p && (!fingers.current.has(p.ids[0]) || !fingers.current.has(p.ids[1]))) pinch.current = null;
+  };
+
+  // A desktop pinch: a trackpad sends it as a wheel event with ctrl held; ctrl + a mouse wheel does the same. A plain
+  // wheel still scrolls the page. Bound by hand because Preact's wheel listener is passive and can't stop the zoom.
+  const wheelState = useRef({ win, span, w });
+  wheelState.current = { win, span, w };
+  const unbindWheel = useRef<(() => void) | null>(null);
+  // One stable ref for the chart: it measures the width and binds the wheel, once per element (a new ref function on
+  // every render would rebuild the width observer on every scrub move).
+  const chartRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      ref(el);
+      unbindWheel.current?.();
+      unbindWheel.current = null;
+      if (!el) return;
+      const onWheel = (e: WheelEvent) => {
+        if (!e.ctrlKey) return;
+        e.preventDefault();
+        const s = wheelState.current;
+        if (!s.w) return;
+        const at = toSec(e.clientX - el.getBoundingClientRect().left, s.win, s.w);
+        setZoom(zoomAround(s.win, at, e.deltaY < 0 ? ZOOM_WHEEL_STEP : 1 / ZOOM_WHEEL_STEP, s.span));
+      };
+      el.addEventListener('wheel', onWheel, { passive: false });
+      unbindWheel.current = () => el.removeEventListener('wheel', onWheel);
+    },
+    [ref],
+  );
+
+  // The overview strip: drag the window to move it, drag an edge to resize, press outside to centre it there.
+  const brush = useRef<{ mode: BrushMode; start: Win; x0: number } | null>(null);
+  const onBrushDown = (ev: PointerEvent) => {
+    if (!bw) return;
+    const el = ev.currentTarget as HTMLElement;
+    const x0 = ev.clientX - el.getBoundingClientRect().left;
+    const mode = brushMode(x0, win, bw, span, BRUSH_EDGE_PX);
+    brush.current = { mode, start: win, x0 };
+    try {
+      el.setPointerCapture(ev.pointerId);
+    } catch {
+      // Not captured: the drag still follows while the pointer stays on the strip.
+    }
+    if (mode === 'jump') setZoom(brushDrag(win, mode, x0, 0, bw, span));
+  };
+  const onBrushMove = (ev: PointerEvent) => {
+    const b = brush.current;
+    if (!b || !bw) return;
+    // The button came up somewhere the strip didn't hear (capture refused): the drag is over.
+    if (!ev.buttons) {
+      brush.current = null;
+      return;
+    }
+    const x1 = ev.clientX - (ev.currentTarget as HTMLElement).getBoundingClientRect().left;
+    setZoom(brushDrag(b.start, b.mode, b.x0, x1 - b.x0, bw, span));
+  };
+  const onBrushUp = () => {
+    brush.current = null;
+  };
+  // The strip from a keyboard: arrows move the window, Home and End take it to the ends of the game.
+  const onBrushKey = (e: KeyboardEvent) => {
+    const width = win.s1 - win.s0;
+    const step = width * BRUSH_KEY_STEP;
+    const to = (s0: number) => setZoom(clampWin({ s0, s1: s0 + width }, span));
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') to(win.s0 - step);
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') to(win.s0 + step);
+    else if (e.key === 'Home') to(0);
+    else if (e.key === 'End') to(span - width);
+    else return;
+    e.preventDefault();
+    // The page's own arrow keys step a replay; on the strip they move the window only.
+    e.stopPropagation();
+  };
+
+  const zoomButton = () => {
+    if (zoomed) return setZoom(null);
+    const sel = selected ? g.plays.find((p) => p.id === selected) : null;
+    setZoom(zoomAround(win, sel?.gameSec ?? (win.s0 + win.s1) / 2, ZOOM_BUTTON_FACTOR, span));
   };
 
   const sel = selected ? g.plays.find((p) => p.id === selected) ?? null : null;
@@ -48,37 +197,66 @@ export function WpChart({
   const homeNow = last?.wpHome ?? null;
   const done = g.state === 'post';
   // Every score keeps its marker; crowded ones are nudged apart, and the guide line runs from the play's true spot
-  // on the chart to its marker.
-  const rail = w ? railMarks(marks, (m: Moment) => x(m.play.gameSec), w) : [];
+  // on the chart to its marker. Zoomed, only the window's plays are on the rail, spread over its width.
+  const rail = w ? railMarks(marks.filter((m) => inWin(m.play.gameSec)), (m: Moment) => x(m.play.gameSec), w) : [];
+  const clipId = `wpclip-${g.id}`;
+  // The overview strip draws the whole game.
+  const bx = (s: number) => (s / span) * bw;
+  const by = (wp: number) => 2 + (1 - wp) * (BH - 4);
+  const bd = pts.length && bw ? `M0,${by(pts[0].wpHome!).toFixed(1)} ` + pts.map((p) => `L${bx(p.gameSec).toFixed(1)},${by(p.wpHome!).toFixed(1)}`).join(' ') : '';
 
   return (
-    <div class="wpchart-wrap">
-      <div class="wpchart" ref={ref} style={{ height: `${H}px` }} onPointerDown={onPoint} onPointerMove={(e) => e.buttons && onPoint(e)} role="img" aria-label="Win probability chart">
+    <div class={`wpchart-wrap${zoomed ? ' is-zoomed' : ''}`}>
+      <div
+        class="wpchart"
+        ref={chartRef}
+        style={{ height: `${H}px` }}
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={onUp}
+        role="img"
+        aria-label={zoomed ? `Win probability chart, zoomed to ${clockAt(g, win.s0)} to ${clockAt(g, win.s1)}` : 'Win probability chart'}
+      >
         {w > 0 && (
           <svg width={w} height={H} viewBox={`0 0 ${w} ${H}`}>
-            {Array.from({ length: quarters }, (_, i) => (
-              <rect key={i} class={`wp-q${i % 2 ? ' odd' : ''}`} x={x(i * 900)} y={0} width={x(Math.min(span, (i + 1) * 900)) - x(i * 900)} height={H} />
-            ))}
-            {Array.from({ length: quarters }, (_, i) => (
-              <text key={`q${i}`} class="wp-qlabel" x={x(Math.min(span, i * 900 + 450))} y={H - 2} text-anchor="middle">
-                {i < 4 ? `Q${i + 1}` : 'OT'}
-              </text>
-            ))}
-            <line class="wp-mid" x1={0} x2={w} y1={y(0.5)} y2={y(0.5)} />
+            <defs>
+              <clipPath id={clipId}>
+                <rect x={0} y={-8} width={w} height={H + 16} />
+              </clipPath>
+            </defs>
+            <g clip-path={`url(#${clipId})`}>
+              {Array.from({ length: quarters }, (_, i) => (
+                <rect key={i} class={`wp-q${i % 2 ? ' odd' : ''}`} x={x(i * 900)} y={0} width={Math.max(0, x(Math.min(span, (i + 1) * 900)) - x(i * 900))} height={H} />
+              ))}
+              {Array.from({ length: quarters }, (_, i) => {
+                // The label sits in the middle of the part of its quarter the window shows.
+                const a = Math.max(i * 900, win.s0);
+                const b = Math.min(span, (i + 1) * 900, win.s1);
+                if (b - a < (win.s1 - win.s0) * QUARTER_LABEL_MIN_SHARE) return null;
+                return (
+                  <text key={`q${i}`} class="wp-qlabel" x={x((a + b) / 2)} y={H - 2} text-anchor="middle">
+                    {i < 4 ? `Q${i + 1}` : 'OT'}
+                  </text>
+                );
+              })}
+              <line class="wp-mid" x1={0} x2={w} y1={y(0.5)} y2={y(0.5)} />
+              {rail.map(({ m, px }) => (
+                <line key={`g${m.key}`} class={`wp-guide${m.play.id === selected ? ' is-sel' : ''}`} x1={x(m.play.gameSec)} x2={px} y1={y(m.play.wpHome ?? 0.5)} y2={H} />
+              ))}
+              {d && <path class="wp-line" d={d} />}
+              {rail.map(({ m }) =>
+                m.play.wpHome != null ? (
+                  <circle key={`d${m.key}`} class="wp-dot" style={teamVars(m.teamId === g.home.id ? g.home : g.away)} cx={x(m.play.gameSec)} cy={y(m.play.wpHome)} r={m.kind === 'swing' ? 2.5 : 3.5} />
+                ) : null,
+              )}
+              {last && <circle class="wp-now" cx={x(last.gameSec)} cy={y(last.wpHome!)} r={4} />}
+              {sel && <line class="wp-pick" x1={x(sel.gameSec)} x2={x(sel.gameSec)} y1={0} y2={H} />}
+            </g>
             <text class="wp-qlabel" x={w - 2} y={y(0.5) - 3} text-anchor="end">
               50%
             </text>
-            {rail.map(({ m, px }) => (
-              <line key={`g${m.key}`} class={`wp-guide${m.play.id === selected ? ' is-sel' : ''}`} x1={x(m.play.gameSec)} x2={px} y1={y(m.play.wpHome ?? 0.5)} y2={H} />
-            ))}
-            {d && <path class="wp-line" d={d} />}
-            {rail.map(({ m }) =>
-              m.play.wpHome != null ? (
-                <circle key={`d${m.key}`} class="wp-dot" style={teamVars(m.teamId === g.home.id ? g.home : g.away)} cx={x(m.play.gameSec)} cy={y(m.play.wpHome)} r={m.kind === 'swing' ? 2.5 : 3.5} />
-              ) : null,
-            )}
-            {last && <circle class="wp-now" cx={x(last.gameSec)} cy={y(last.wpHome!)} r={4} />}
-            {last && !done && (
+            {last && !done && inWin(last.gameSec) && (
               // Who's winning right now, written at the end of the line, so the chart reads without the caption.
               <text
                 class="wp-now-label"
@@ -91,7 +269,6 @@ export function WpChart({
                 {last.wpHome! >= 0.5 ? `${g.home.abbr} ${wpText(last.wpHome!)}` : `${g.away.abbr} ${wpText(1 - last.wpHome!)}`}
               </text>
             )}
-            {sel && <line class="wp-pick" x1={x(sel.gameSec)} x2={x(sel.gameSec)} y1={0} y2={H} />}
             <text class="wp-label home" x={4} y={14} style={teamVars(g.home)}>
               {g.home.abbr}
             </text>
@@ -108,14 +285,51 @@ export function WpChart({
               key={m.key}
               class={`mk mk-${m.kind}${m.play.id === selected ? ' is-sel' : ''}`}
               style={{ left: `${px}px`, ...teamVars(m.teamId === g.home.id ? g.home : g.away) }}
-              onClick={() => onSelect?.(m.play.id === selected ? null : m.play.id)}
-              aria-label={`${m.label}, ${periodLabel(m.play.period)} ${m.play.clock}`}
+              onClick={() => (onMarker ?? onSelect)?.(m.play.id === selected ? null : m.play.id)}
+              aria-label={`${m.label}, ${periodLabel(m.play.period)} ${m.play.clock}${reactIds?.has(m.play.id) ? ', streamer reactions' : ''}`}
               title={`${m.label} · ${periodLabel(m.play.period)} ${m.play.clock}`}
             >
               <span class="mk-shape" />
               {clipIds?.has(m.play.id) && m.kind !== 'clip' && <span class="mk-film" aria-hidden="true" />}
+              {reactIds?.has(m.play.id) && <span class="mk-react" aria-hidden="true" />}
             </button>
           ))}
+        </div>
+      )}
+      {w > 0 && pts.length > 1 && (
+        <div class="wp-zoom">
+          <div
+            class="wp-brush"
+            ref={brushRef}
+            style={{ height: `${BH}px` }}
+            onPointerDown={onBrushDown}
+            onPointerMove={onBrushMove}
+            onPointerUp={onBrushUp}
+            onPointerCancel={onBrushUp}
+            role="slider"
+            tabIndex={0}
+            aria-label="Zoom window: drag it or an edge; arrow keys move it, Home and End go to the ends"
+            aria-valuemin={0}
+            aria-valuemax={Math.round(span)}
+            aria-valuenow={Math.round(win.s0)}
+            aria-valuetext={`${clockAt(g, win.s0)} to ${clockAt(g, win.s1)}`}
+            onKeyDown={onBrushKey}
+          >
+            {bw > 0 && (
+              <svg width={bw} height={BH} viewBox={`0 0 ${bw} ${BH}`} aria-hidden="true">
+                {Array.from({ length: quarters - 1 }, (_, i) => (
+                  <line key={i} class="wp-brush-q" x1={bx((i + 1) * 900)} x2={bx((i + 1) * 900)} y1={0} y2={BH} />
+                ))}
+                {bd && <path class="wp-brush-line" d={bd} />}
+                <rect class="wp-brush-dim" x={0} y={0} width={Math.max(0, bx(win.s0))} height={BH} />
+                <rect class="wp-brush-dim" x={bx(win.s1)} y={0} width={Math.max(0, bw - bx(win.s1))} height={BH} />
+                <rect class="wp-brush-win" x={bx(win.s0) + 0.75} y={0.75} width={Math.max(2, bx(win.s1) - bx(win.s0) - 1.5)} height={BH - 1.5} />
+              </svg>
+            )}
+          </div>
+          <button type="button" class="wp-zoom-btn" onClick={zoomButton} title={zoomed ? 'Show the whole game' : 'Zoom in on the picked play'}>
+            {zoomed ? 'Full' : 'Zoom'}
+          </button>
         </div>
       )}
       {/* No legend: the filter chips under the chart wear the same shapes. */}
@@ -128,7 +342,7 @@ export function WpChart({
             {selWp != null && (selWp >= 0.5 ? `${g.home.abbr} ${wpText(selWp)}` : `${g.away.abbr} ${wpText(1 - selWp)}`)} · {sel.text}
           </>
         ) : done ? (
-          <span class="wp-hint">Drag the chart, or tap a marker, to read any play.</span>
+          <span class="wp-hint">Drag the chart, or tap a marker, to read any play. Pinch, or drag the strip, to zoom.</span>
         ) : homeNow != null ? (
           <>
             Win probability now: <b>{homeNow >= 0.5 ? `${g.home.abbr} ${wpText(homeNow)}` : `${g.away.abbr} ${wpText(1 - homeNow)}`}</b>
@@ -142,3 +356,19 @@ export function WpChart({
   );
 }
 
+/** "Q2 7:30" for a game second, for the zoom window's label. */
+function clockAt(g: Game, s: number): string {
+  const reg = 4 * 900;
+  const mmss = (left: number) => {
+    const t = Math.max(0, Math.round(left));
+    return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  };
+  // The end of regulation reads "Q4 0:00", and only a game that went to overtime has OT times.
+  if (s > reg && g.period > 4 && g.otLen > 0) {
+    const into = s - reg;
+    const n = Math.min(Math.floor(into / g.otLen), Math.max(0, g.period - 5));
+    return `${periodLabel(5 + n)} ${mmss(g.otLen - (into - n * g.otLen))}`;
+  }
+  const q = Math.min(3, Math.floor(s / 900));
+  return `${periodLabel(q + 1)} ${mmss(900 - (s - q * 900))}`;
+}

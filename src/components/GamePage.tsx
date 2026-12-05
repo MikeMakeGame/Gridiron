@@ -14,8 +14,12 @@ import { DELAYED_MS, kickoffWait, KICKOFF_WINDOW_MS, PRE_MAX_WAIT_MS } from '../
 import { DATA_SAVER_FACTOR } from '../hooks/poller';
 import { nextCheckText } from '../fresh';
 import { biggestPlays, possessionsLeft } from '../stats/live';
-import { dividers, groupCounts, moments, storyRows, visibleMoments, type Moment, type StoryRow } from '../stats/moments';
+import { bigPlayIds, dividers, groupCounts, moments, storyRows, visibleMoments, type Moment, type StoryRow } from '../stats/moments';
 import { useStoryFilters } from '../hooks/useStoryFilters';
+import { useReactions } from '../hooks/useReactions';
+import { REACTIONS_ON } from '../tuning';
+import type { VideoId } from '../reactions/youtube';
+import { ReactButtons, ReactionsList, ReactPanel, targetFor, type ReactOpen } from './Reactions';
 import { useBaseline } from '../hooks/useBaseline';
 import type { Baselines } from '../stats/baselines';
 import { BaselineSwitch } from './Baseline';
@@ -246,6 +250,34 @@ export function GamePage({ id }: { id: string }) {
     }
   }, [g, clipIds, filters]);
 
+  // Streamer reactions: a finished game only. Live, a streamer's TV runs ahead of ESPN's feed and the VOD isn't up
+  // until the stream ends, so there's nothing to line up yet (the Story tab says so in one line).
+  const reactOn = REACTIONS_ON && full?.state === 'post';
+  const reactions = useReactions(id, reactOn);
+  const [react, setReact] = useState<ReactOpen | null>(null);
+  const reactIds = useMemo(() => (reactOn && reactions.vods.length ? bigPlayIds(events) : new Set<string>()), [reactOn, reactions.vods.length, events]);
+  const [reactH, setReactH] = useState(0);
+  // A VOD removed while its player is open (a pasted link's Remove) closes the player.
+  useEffect(() => {
+    if (react && !reactions.loading && !reactions.vods.some((v) => v.videoId === react.videoId)) setReact(null);
+  }, [react?.videoId, reactions.vods.length, reactions.loading]);
+  const openReaction = (playId: string, videoId: VideoId) => {
+    const p = g?.plays.find((q) => q.id === playId);
+    const v = reactions.vods.find((x) => x.videoId === videoId);
+    if (!p || !v) {
+      // Only a ▶ drawn from these same lists calls this, so a miss is a bug: say so instead of doing nothing.
+      console.error(`Gridiron: a reaction ▶ asked for play ${playId} on video ${videoId}, which ${!p ? 'the game' : 'the VOD list'} doesn't have`);
+      return;
+    }
+    setSelected(playId);
+    setReact({ playId, videoId, seek: { sec: targetFor(p, v, reactions.anchors[videoId] ?? []).sec, n: (react?.seek.n ?? 0) + 1 } });
+  };
+  // A rail marker tapped while the player is open moves the player to that play, on the same streamer.
+  const onMarker = (playId: string | null) => {
+    setSelected(playId);
+    if (react && playId && reactIds.has(playId)) openReaction(playId, react.videoId);
+  };
+
   // Live opens on the field; a final opens on its story. A dot on Story when a key play lands while it's out of view.
   // The opening tab is decided once, when the game first loads: a game going final, or a replay, never moves the reader.
   // Before kickoff only the first tab has anything behind it, whatever the link says.
@@ -258,6 +290,8 @@ export function GamePage({ id }: { id: string }) {
   const storyNews = replay == null && tab !== 'story' && seenMarks.current != null && marks.length > seenMarks.current;
   const pickTab = (t: Tab) => {
     setTab(t);
+    // The reaction player belongs to the Story tab; leaving it stops the video.
+    if (t !== 'story') setReact(null);
     try {
       history.replaceState(null, '', `#/g/${id}/${t}`);
     } catch {
@@ -356,7 +390,10 @@ export function GamePage({ id }: { id: string }) {
         const avg: AvgCtx = { base, id: baseId, final: g.state === 'post' && !g.truncated };
 
         return (
-          <div class={`app view-game${short ? ' is-short' : ''}${pinned ? '' : ' is-unpinned'}`} style={headH ? { '--head-h': `${headH}px` } : undefined}>
+          <div
+            class={`app view-game${short ? ' is-short' : ''}${pinned ? '' : ' is-unpinned'}${react && tab === 'story' && reactOn ? ' has-react' : ''}`}
+            style={{ ...(headH ? { '--head-h': `${headH}px` } : {}), ...(react && reactH ? { '--react-h': `${reactH}px` } : {}) }}
+          >
             <div class="game-head" ref={headRef}>
               <header class="scorebar">
                 <TeamCell t={withScore(g.away, ahead?.away)} poss={poss === g.away.id} tos={sit?.awayTimeouts ?? null} giveaways={giveaways.away} pre={g.state === 'pre'} result={won.away} />
@@ -472,18 +509,48 @@ export function GamePage({ id }: { id: string }) {
                     <div class="story">
                       <div class="story-pin" ref={pinRef}>
                         {g.plays.length > 0 ? (
-                          <WpChart g={g} marks={marks} clipIds={clipIds} selected={selected} onSelect={setSelected} short={short} />
+                          <WpChart g={g} marks={marks} clipIds={clipIds} reactIds={reactIds} selected={selected} onSelect={setSelected} onMarker={onMarker} short={short} />
                         ) : (
                           <p class="empty">The story starts at kickoff.</p>
                         )}
                         <StoryFilters on={filters} counts={counts} onToggle={toggleFilter} />
                       </div>
+                      {/* The game itself, not a replay's cut of a final (which reads as 'in'). */}
+                      {REACTIONS_ON && full?.state === 'in' && <p class="react-live">Streamer reactions open once the game is final and the streams' VODs are up.</p>}
                       {storyProblem ? (
                         <p class="error">The story couldn't be read from ESPN's data.</p>
                       ) : (
-                        <KeyPlays g={g} rows={rows} total={events.length} clips={clips.byPlay} selected={selected} onSelect={setSelected} />
+                        <KeyPlays
+                          g={g}
+                          rows={rows}
+                          total={events.length}
+                          clips={clips.byPlay}
+                          selected={selected}
+                          onSelect={setSelected}
+                          reactIds={reactIds}
+                          renderReact={(p) => <ReactButtons play={p} r={reactions} onGo={(v) => openReaction(p.id, v)} />}
+                        />
                       )}
                     </div>
+                    {reactOn && (
+                      <Fold
+                        id="story-reactions"
+                        label="Reactions"
+                        headline={reactions.loading ? 'Loading…' : reactions.vods.length ? `${reactions.vods.length} streamer${reactions.vods.length === 1 ? '' : 's'}` : 'Add a streamer'}
+                      >
+                        <ReactionsList
+                          r={{
+                            ...reactions,
+                            // Removing the link that's playing closes the player first.
+                            remove: (v) => {
+                              if (react?.videoId === v) setReact(null);
+                              reactions.remove(v);
+                            },
+                          }}
+                        />
+                      </Fold>
+                    )}
+                    {reactOn && react && <ReactPanel g={g} r={reactions} open={react} onOpen={setReact} onClose={() => setReact(null)} onHeight={setReactH} />}
                     {/* The drives sit past the list, one tap away, so the pinned chart never rides over them. */}
                     {g.drives.length > 0 && (
                       <Fold id="story-drives" label="Drives" headline={`${g.drives.length} drive${g.drives.length === 1 ? '' : 's'}`}>
