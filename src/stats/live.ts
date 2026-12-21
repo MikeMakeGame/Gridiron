@@ -1,5 +1,5 @@
 // The live numbers: everything here is computed from ESPN's play-by-play, no model except the EP table.
-import { giveawayTeam, type Game, type Play, type TeamInfo } from '../espn/model';
+import { clockSeconds, giveawayTeam, type Game, type Play, type TeamInfo } from '../espn/model';
 
 export interface TeamNumbers {
   plays: number;
@@ -25,13 +25,8 @@ export function isScrimmage(p: Play): boolean {
 // Neutral-ish early downs: 1st/2nd down, not inside the last two minutes of a half.
 function isEarlyDownNeutral(p: Play): boolean {
   if (p.down > 2) return false;
-  const lateHalf = (p.period === 2 || p.period >= 4) && clockLeft(p.clock) <= 120;
+  const lateHalf = (p.period === 2 || p.period >= 4) && clockSeconds(p.clock) <= 120;
   return !lateHalf;
-}
-
-function clockLeft(c: string): number {
-  const [m, s] = c.split(':').map(Number);
-  return (m || 0) * 60 + (s || 0);
 }
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
@@ -71,7 +66,7 @@ export function possessionsLeft(g: Game): number | null {
   if (g.state !== 'in' || g.period !== 4 || g.statusName === 'STATUS_END_PERIOD' || !g.lastPlay) return null;
   const done = g.drives.filter((d) => !d.isLive && d.elapsed);
   if (done.length < 6) return null;
-  const avg = done.reduce((a, d) => a + clockLeft(d.elapsed), 0) / done.length;
+  const avg = done.reduce((a, d) => a + clockSeconds(d.elapsed), 0) / done.length;
   const left = 3600 - g.lastPlay.gameSec;
   return avg > 0 ? left / avg : null;
 }
