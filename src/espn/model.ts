@@ -287,6 +287,9 @@ function classify(p: EspnPlay): PlayKind {
   if (t.includes('pass') || t.includes('sack') || t.includes('interception')) return 'pass';
   if (t === 'rush' || t.includes('rushing')) return x.includes('scrambles') ? 'pass' : 'rush';
   if (t.includes('fumble') || t.includes('safety')) {
+    // A kick with a fumble on the return is still that kick: ESPN types the row by the fumble.
+    if (/\bpunts \d/.test(x)) return 'punt';
+    if (/\bkicks \d/.test(x)) return 'kick';
     if (/\bpunts?\b|kicks? \d|field goal/.test(x)) return 'other';
     if (/\bpass\b|sacked|scrambles/.test(x)) return 'pass';
     return 'rush';
@@ -308,6 +311,30 @@ function isNoPlay(p: EspnPlay): boolean {
 /** Kneel-downs and spikes are clock plays, not football; nflverse leaves them out of EPA and success. */
 function isClockPlay(p: EspnPlay): boolean {
   return /\bkneels\b|\bspiked?\b/i.test(p.text);
+}
+
+/** A blocked field goal or punt. ESPN flags one as a turnover; the box score doesn't count it as one, and neither
+ *  does this page: it is a blocked kick in the story and no giveaway in the counts. */
+export function isBlockedKick(kind: PlayKind, typeText: string, text: string): boolean {
+  return (kind === 'fg' && /\bblocked\b/i.test(text)) || (kind === 'punt' && (/punt is blocked/i.test(text) || /^blocked punt/i.test(typeText)));
+}
+
+const RECOVERED_BY = /RECOVERED by ([A-Z]{2,3})-/g;
+
+/** A punt or kickoff the receiving team muffed or fumbled, with the kicking team ending up with the ball (the last
+ *  "RECOVERED by" names it). ESPN leaves most of these unflagged, and the box score counts each as a turnover. */
+function kickersRecovered(text: string, kickers: TeamInfo, g: Pick<Game, 'home' | 'away'>): boolean {
+  if (!/\b(FUMBLES|MUFFS)\b/.test(text)) return false;
+  const last = [...text.matchAll(RECOVERED_BY)].pop();
+  return !!last && teamFromCode(g, last[1])?.id === kickers.id;
+}
+
+/** The team that gave the ball away on a turnover play, or null when the play is no turnover: the offense, or on a
+ *  punt or a kickoff the receiving team (a muff, a fumbled return). Not read from the play's end team, which ESPN
+ *  sometimes leaves as the offense on a lost fumble. */
+export function giveawayTeam(p: Pick<Play, 'turnover' | 'kind' | 'offenseId' | 'defenseId'>): string | null {
+  if (!p.turnover) return null;
+  return p.kind === 'punt' || p.kind === 'kick' ? p.defenseId : p.offenseId;
 }
 
 // The 40/60/100 rule: 1st down needs 40% of the distance, 2nd 60%, 3rd/4th all of it.
@@ -462,8 +489,17 @@ export function buildGame(s: EspnSummary, opts: BuildOptions = {}): Game {
       // and the narrower set that counts for success, explosives and turnovers (the play stood).
       const attempt = (kind === 'pass' || kind === 'rush') && down > 0 && !isClockPlay(p);
       const scrimmage = attempt && !noPlay;
-      // ESPN's flag misses some fumbles; a 4th-down possession change is a turnover on downs, not a giveaway.
-      const turnover = !!p.isTurnover || (scrimmage && down !== 4 && endTeamId !== offenseId && offPts <= 0);
+      // ESPN's flag misses some fumbles; a 4th-down possession change is a turnover on downs, not a giveaway. It
+      // also misses a return the kicking team got back, and it flags blocked kicks, which are no turnover.
+      // A return is lost when the text says the kickers recovered it, or (a scoring row has no such text) when the
+      // kicking team scored a touchdown on a fumble. A safety hands the ball over by rule and is no turnover.
+      const returnLost =
+        (kind === 'kick' || kind === 'punt') &&
+        !noPlay &&
+        (kickersRecovered(p.text, offenseId === home.id ? home : away, { home, away }) || (offPts >= 6 && /fumble/i.test(`${p.type?.text ?? ''} ${p.text}`)));
+      const turnover =
+        !isBlockedKick(kind, p.type?.text ?? '', p.text) &&
+        (!!p.isTurnover || (scrimmage && down !== 4 && endTeamId !== offenseId && offPts <= 0 && defPts !== 2) || returnLost);
       const td = scrimmage && offPts >= 6;
       const wp = wpById.get(p.id) ?? null;
       const wpDelta = wp != null && prevWp != null ? wp - prevWp : 0;

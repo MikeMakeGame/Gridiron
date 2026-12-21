@@ -1,6 +1,6 @@
 // buildGame on hand-made plays shaped like ESPN's (names invented): the plays that are easy to count wrong.
 import { describe, expect, it } from 'vitest';
-import { buildGame, ruledText } from '../src/espn/model';
+import { buildGame, giveawayTeam, ruledText } from '../src/espn/model';
 import { teamNumbers } from '../src/stats/live';
 import { playerLines } from '../src/stats/players';
 import { epOf, type EpTable } from '../src/stats/ep';
@@ -157,7 +157,131 @@ describe('buildGame play classification', () => {
     expect(teamNumbers(g, g.home).plays).toBe(0); // not a snap that stood
   });
 
-  it("doesn't charge a muffed punt to the punting team as its turnover", () => {
+  it('charges a fumbled kickoff return the kickers recover to the receiving team, flagged by ESPN or not', () => {
+    const g = buildGame(
+      summary([
+        play({
+          type: 'Kickoff',
+          text: 'K.Icker kicks 65 yards from HOM 35 to AWY 0. R.Eturner to AWY 28 for 28 yards (G.Unner). FUMBLES (G.Unner), RECOVERED by HOM-C.Over at AWY 30.',
+          off: HOME,
+          down: 0,
+          dist: 0,
+          ytg: 65,
+          endOff: HOME,
+          endDown: 1,
+          endDist: 10,
+          endYtg: 30,
+        }),
+      ]),
+      { ep: EP },
+    );
+    expect(g.plays[0].turnover).toBe(true);
+    expect(giveawayTeam(g.plays[0])).toBe(AWAY);
+    expect(teamNumbers(g, g.away).turnovers).toBe(1);
+    expect(teamNumbers(g, g.home).turnovers).toBe(0);
+  });
+
+  it('keeps a punt a punt when ESPN types the row by the fumble on its return', () => {
+    const g = buildGame(
+      summary([
+        play({
+          type: 'Fumble Recovery (Opponent)',
+          text: 'P.Unter punts 56 yards to AWY 40, Center-L.Snap. R.Eturner to AWY 41 for 1 yard (G.Unner). FUMBLES (G.Unner), RECOVERED by HOM-C.Over at AWY 38.',
+          off: HOME,
+          down: 4,
+          dist: 6,
+          ytg: 96,
+          endOff: HOME,
+          endDown: 1,
+          endDist: 10,
+          endYtg: 38,
+        }),
+      ]),
+      { ep: EP },
+    );
+    expect(g.plays[0].kind).toBe('punt');
+    expect(giveawayTeam(g.plays[0])).toBe(AWAY);
+  });
+
+  it("doesn't count a return the receiving team fumbled and got back", () => {
+    const g = buildGame(
+      summary([
+        play({
+          type: 'Kickoff',
+          text: 'K.Icker kicks 53 yards from HOM 35 to AWY 12. R.Eturner MUFFS catch, and recovers at AWY 12. R.Eturner to AWY 28 for 16 yards (G.Unner).',
+          off: HOME,
+          down: 0,
+          dist: 0,
+          ytg: 65,
+          endOff: AWAY,
+          endDown: 1,
+          endDist: 10,
+          endYtg: 72,
+        }),
+      ]),
+      { ep: EP },
+    );
+    expect(g.plays[0].turnover).toBe(false);
+  });
+
+  it("doesn't count a blocked kick as a turnover, though ESPN flags it", () => {
+    const g = buildGame(
+      summary([
+        play({
+          type: 'Blocked Field Goal',
+          text: 'K.Icker 49 yard field goal is BLOCKED (D.End), Center-L.Snap, Holder-P.Unter.',
+          off: HOME,
+          down: 4,
+          dist: 5,
+          ytg: 31,
+          endOff: AWAY,
+          endDown: 1,
+          endDist: 10,
+          endYtg: 61,
+          turnover: true,
+        }),
+        play({
+          type: 'Blocked Punt',
+          text: 'P.Unter punt is BLOCKED (D.End), Center-L.Snap, RECOVERED by HOM-P.Unter at HOM 20.',
+          off: HOME,
+          down: 4,
+          dist: 9,
+          ytg: 70,
+          endOff: AWAY,
+          endDown: 1,
+          endDist: 10,
+          endYtg: 20,
+          turnover: true,
+        }),
+      ]),
+      { ep: EP },
+    );
+    expect(g.plays.map((p) => p.turnover)).toEqual([false, false]);
+    expect(teamNumbers(g, g.home).turnovers).toBe(0);
+    expect(teamNumbers(g, g.away).turnovers).toBe(0);
+  });
+
+  it('charges a lost fumble to the offense even when ESPN leaves the offense as the team after the play', () => {
+    const g = buildGame(
+      summary([
+        play({ type: 'Fumble Recovery (Opponent)', text: 'Quinn Back Pass Complete to Will Out for 4 Yds Fumble Lee Backer 0 Yd Fumble Recovery', off: HOME, down: 2, dist: 7, ytg: 60, endOff: HOME, turnover: true }),
+      ]),
+      { ep: EP },
+    );
+    expect(giveawayTeam(g.plays[0])).toBe(HOME);
+    expect(teamNumbers(g, g.home).turnovers).toBe(1);
+  });
+
+  it("doesn't count a safety as a turnover", () => {
+    const g = buildGame(
+      summary([play({ type: 'Safety', text: '(Shotgun) Q.Back sacked in End Zone for -7 yards, SAFETY (D.End).', off: HOME, down: 2, dist: 10, ytg: 93, endOff: AWAY, endDown: 1, yards: -7, away: 2, scoring: true })]),
+      { ep: EP },
+    );
+    expect(g.plays[0].defPts).toBe(2);
+    expect(g.plays[0].turnover).toBe(false);
+  });
+
+  it('charges a muffed punt the kickers recover to the receiving team, never to the punting team', () => {
     const g = buildGame(
       summary([
         play({
@@ -177,7 +301,7 @@ describe('buildGame play classification', () => {
       { ep: EP },
     );
     expect(teamNumbers(g, g.home).turnovers).toBe(0);
-    expect(teamNumbers(g, g.away).turnovers).toBe(0);
+    expect(teamNumbers(g, g.away).turnovers).toBe(1);
   });
 
   it('scores a safety as -2 points for the offense', () => {
@@ -269,5 +393,29 @@ describe('buildGame play classification', () => {
     );
     expect(g.plays.map((p) => p.awayScore)).toEqual([0, 0, 0]);
     expect(g.plays.map((p) => p.homeScore)).toEqual([0, 0, 7]);
+  });
+});
+
+// The whole local cache, when it's there: giveaways counted from the plays agree with ESPN's box score.
+const CACHE = import.meta.glob('../.cache/espn/summary-*.json', { eager: true, import: 'default' }) as Record<string, EspnSummary>;
+const cached = Object.values(CACHE).filter((s) => s.header?.competitions?.[0]?.status?.type?.state === 'post' && s.boxscore?.teams?.length === 2);
+
+describe.skipIf(cached.length === 0)(`turnovers on every cached game (${cached.length})`, () => {
+  it("counts each team's giveaways as the box score does", () => {
+    let same = 0;
+    let all = 0;
+    for (const s of cached) {
+      const g = buildGame(s);
+      for (const t of s.boxscore!.teams!) {
+        const box = Number(t.statistics.find((x) => x.name === 'turnovers')?.displayValue);
+        if (!Number.isFinite(box)) continue;
+        all++;
+        if (g.plays.filter((p) => giveawayTeam(p) === t.team.id).length === box) same++;
+      }
+    }
+    // Measured 2026-12-21 on 73 games: 142 of 146 team-games. The misses are plays with two turnovers on them
+    // (an interception fumbled back), which one play can't carry.
+    expect(all).toBeGreaterThan(0);
+    expect(same / all).toBeGreaterThan(0.93);
   });
 });

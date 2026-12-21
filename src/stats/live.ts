@@ -1,5 +1,5 @@
 // The live numbers: everything here is computed from ESPN's play-by-play, no model except the EP table.
-import type { Game, Play, TeamInfo } from '../espn/model';
+import { giveawayTeam, type Game, type Play, type TeamInfo } from '../espn/model';
 
 export interface TeamNumbers {
   plays: number;
@@ -43,8 +43,9 @@ export function teamNumbers(g: Game, team: TeamInfo): TeamNumbers {
   const early = mine.filter(isEarlyDownNeutral);
   const thirds = mine.filter((p) => p.down === 3);
   const drives = g.drives.filter((d) => d.teamId === team.id && !d.isLive && !(d.cap === 'half' && d.offensivePlays <= 2 && d.points === 0));
-  // A team's turnovers are its own snaps that gave the ball away; a muffed punt is the returner's, not the punter's.
-  const turnovers = mine.filter((p) => p.turnover);
+  // A team's turnovers are the plays on which it gave the ball away, as the box score counts them: its own snaps,
+  // and a punt or kickoff it muffed or fumbled back to the kickers (a muffed punt is the returner's, not the punter's).
+  const turnovers = g.plays.filter((p) => giveawayTeam(p) === team.id);
   const sign = team.side === 'home' ? 1 : -1;
   const startDrives = g.drives.filter((d) => d.teamId === team.id);
   return {

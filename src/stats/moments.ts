@@ -2,7 +2,7 @@
 // anything that swung win probability by 10 points or more. Each event belongs to one or more filter groups; the
 // Story tab shows the groups the viewer has switched on, in the list and on the chart's marker rail.
 import type { Game, GameBreak, Play } from '../espn/model';
-import { periodLabel, teamFromCode } from '../espn/model';
+import { giveawayTeam, isBlockedKick, periodLabel, teamFromCode } from '../espn/model';
 import { BIG_MOMENT_GROUPS } from '../tuning';
 
 export type MomentKind =
@@ -207,17 +207,13 @@ export function moments(g: Game, clipIds?: Set<string>): Moment[] {
       kind = pts >= 6 ? 'td' : pts === 3 ? 'fg' : pts === 2 ? 'safety' : null;
       teamId = scorer;
     }
-    // ESPN flags a blocked kick as a turnover; it's a blocked kick (below), not a fumble.
-    const blockedKick = (p.kind === 'fg' && /\bblocked\b/i.test(p.text)) || (p.kind === 'punt' && (/punt is blocked/i.test(p.text) || /^blocked punt/i.test(p.typeText)));
-    // The side with the ball after the play gained it (a muffed punt the kicking team recovers counts for the kickers).
-    if (!kind && p.turnover && !blockedKick) {
+    // A blocked kick is its own event (below), never a turnover (../espn/model `isBlockedKick`).
+    const blockedKick = isBlockedKick(p.kind, p.typeText, p.text);
+    // The side that took the ball gained it (a muffed punt the kicking team recovers counts for the kickers).
+    const gaveAway = giveawayTeam(p);
+    if (!kind && gaveAway) {
       kind = /intercept/i.test(p.text) ? 'int' : p.kind === 'punt' && /\bmuff/i.test(`${p.typeText} ${p.text}`) ? 'muff' : 'fumble';
-      teamId = p.endTeamId;
-    }
-    // ESPN doesn't always flag a muffed punt the kickers recover as a turnover; the ball ending with them says it.
-    if (!kind && p.kind === 'punt' && !p.noPlay && /\bmuffs\b/i.test(p.text) && p.endTeamId === p.offenseId) {
-      kind = 'muff';
-      teamId = p.offenseId;
+      teamId = other(gaveAway);
     }
     const snap = p.down === 4 && !p.noPlay && (p.kind === 'pass' || p.kind === 'rush') && !p.scoring;
     if (!kind && snap && p.endTeamId !== p.offenseId) {

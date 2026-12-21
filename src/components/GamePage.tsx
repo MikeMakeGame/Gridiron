@@ -6,7 +6,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useErrorBoundary, useMemo, useRef, useState } from 'preact/hooks';
 import { getBaselines, getEpTable } from '../espn/api';
 import { matchClips } from '../espn/clips';
-import { buildGame, firstSnap, periodLabel, type Game, type Play, type TeamInfo } from '../espn/model';
+import { buildGame, firstSnap, giveawayTeam, periodLabel, type Game, type TeamInfo } from '../espn/model';
 import { NO_READ, readSummary, replayAt, type ModelRead, type ReplayKnown } from '../espn/read';
 import type { EspnSummary } from '../espn/types';
 import { mergeAhead, type AheadSeen } from '../espn/ahead';
@@ -821,9 +821,8 @@ function turnoverCounts(g: Game): { away: number; home: number } {
   const a = fromBox(g.away.id);
   const h = fromBox(g.home.id);
   if (!g.truncated && Number.isFinite(a) && Number.isFinite(h)) return { away: a, home: h };
-  const lost = (p: Play) => (p.endTeamId === p.offenseId ? p.defenseId : p.offenseId); // a muffed punt is the returner's
-  const tos = g.plays.filter((p) => p.turnover);
-  return { away: tos.filter((p) => lost(p) === g.away.id).length, home: tos.filter((p) => lost(p) === g.home.id).length };
+  const lostBy = (id: string) => g.plays.filter((p) => giveawayTeam(p) === id).length;
+  return { away: lostBy(g.away.id), home: lostBy(g.home.id) };
 }
 
 // Two rows from the Stats tab, the ones a glance wants: who's moving the ball, who's had it. (Turnovers are already
