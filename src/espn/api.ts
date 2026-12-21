@@ -206,6 +206,18 @@ export function getBaselines(): Promise<Baselines | null> {
   return basePromise;
 }
 
+const advanced = new Map<string, Promise<AdvancedGame | null>>();
+
+/** A game's nflverse numbers, or null until the nightly file lands. One request serves every tab that asks (also
+ *  while it is in flight); a miss isn't kept, so the next ask looks again. */
 export function getAdvanced(espnId: string): Promise<AdvancedGame | null> {
-  return getOptional<AdvancedGame>(`./data/games/${encodeURIComponent(espnId)}.json`);
+  let p = advanced.get(espnId);
+  if (!p) {
+    p = getOptional<AdvancedGame>(`./data/games/${encodeURIComponent(espnId)}.json`).then((a) => {
+      if (!a) advanced.delete(espnId);
+      return a;
+    });
+    advanced.set(espnId, p);
+  }
+  return p;
 }
