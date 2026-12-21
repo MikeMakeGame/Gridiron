@@ -263,6 +263,20 @@ export function downDistance(down: number, distance: number, ytg: number): strin
   return `${ordinal(down)} & ${togo}`;
 }
 
+/**
+ * A play's text as it was ruled. For a call overturned on review ESPN keeps the overturned description first, then
+ * "... and the play was REVERSED.", then the play as ruled; a reader of the whole row would count the fumble or the
+ * interception that review took away. Only the ruling is kept, with a note that a review changed it. A row that
+ * doesn't carry a ruling after the word stays as it is.
+ */
+export function ruledText(text: string): string {
+  const mark = 'REVERSED.';
+  const at = text.lastIndexOf(mark);
+  if (at < 0) return text;
+  const ruling = text.slice(at + mark.length).trim();
+  return ruling ? `${ruling} (Reversed on review.)` : text;
+}
+
 function classify(p: EspnPlay): PlayKind {
   const t = (p.type?.text ?? '').toLowerCase();
   const x = p.text.toLowerCase();
@@ -403,13 +417,16 @@ export function buildGame(s: EspnSummary, opts: BuildOptions = {}): Game {
       scoreBefore,
     };
 
-    for (const p of rd.plays ?? []) {
+    for (const row of rd.plays ?? []) {
       if (plays.length >= limit) break;
-      if (ADMIN.test(p.type?.text ?? '')) {
-        const bk = breakKind(p.type?.text ?? '');
-        if (bk) breaks.push({ kind: bk, period: p.period.number, gameSec: gameSeconds(p.period.number, p.clock.displayValue, otLen), afterIdx: plays.length - 1 });
+      if (ADMIN.test(row.type?.text ?? '')) {
+        const bk = breakKind(row.type?.text ?? '');
+        if (bk) breaks.push({ kind: bk, period: row.period.number, gameSec: gameSeconds(row.period.number, row.clock.displayValue, otLen), afterIdx: plays.length - 1 });
         continue;
       }
+      // Everything below reads the play as ruled (a reversed call's overturned description is dropped).
+      const text = ruledText(row.text);
+      const p = text === row.text ? row : { ...row, text };
       const kind = classify(p);
       const offenseId = p.start.team?.id ?? teamId;
       const defenseId = otherOf(offenseId);

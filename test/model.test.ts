@@ -1,7 +1,8 @@
 // buildGame on hand-made plays shaped like ESPN's (names invented): the plays that are easy to count wrong.
 import { describe, expect, it } from 'vitest';
-import { buildGame } from '../src/espn/model';
+import { buildGame, ruledText } from '../src/espn/model';
 import { teamNumbers } from '../src/stats/live';
+import { playerLines } from '../src/stats/players';
 import { epOf, type EpTable } from '../src/stats/ep';
 import type { EspnPlay, EspnSummary } from '../src/espn/types';
 
@@ -216,6 +217,45 @@ describe('buildGame play classification', () => {
     expect(g.plays.map((p) => p.homeScore)).toEqual([7, 7, 7, 7]);
     expect(g.plays.some((p) => p.scoring)).toBe(false);
     expect(g.plays.every((p) => p.epa == null || Math.abs(p.epa) < 3)).toBe(true);
+  });
+
+  it('reads a call reversed on review as it was ruled, not the overturned description ESPN keeps before it', () => {
+    const overturned = '(Shotgun) Q.Back pass short middle intended for W.Out INTERCEPTED by C.Orner at AWY 21. C.Orner to AWY 21 for no gain (W.Out).';
+    const ruling = '(Shotgun) Q.Back sacked at HOM 40 for -6 yards (D.End).';
+    const g = buildGame(
+      summary([
+        play({
+          type: 'Sack',
+          text: `${overturned} The Replay Official reviewed the passer was not down by contact ruling, and the play was REVERSED.${ruling}`,
+          off: HOME,
+          down: 2,
+          dist: 10,
+          ytg: 54,
+          endDown: 3,
+          endDist: 16,
+          endYtg: 60,
+          yards: -6,
+        }),
+      ]),
+      { ep: EP },
+    );
+    const p = g.plays[0];
+    expect(p.text).toBe(`${ruling} (Reversed on review.)`);
+    expect(p.turnover).toBe(false);
+    const lines = playerLines(g);
+    const qb = lines.find((l) => l.name === 'Q.Back')!;
+    expect([qb.ints, qb.att, qb.sacked]).toEqual([0, 0, 1]);
+    expect(lines.find((l) => l.name === 'D.End')!.sacks).toBe(1);
+    expect(lines.some((l) => l.name === 'C.Orner')).toBe(false); // the interception never happened
+  });
+
+  it('leaves a play text alone when a review upheld it, or when nothing follows the reversal', () => {
+    const upheld = 'Q.Back sacked at HOM 41 for -7 yards. Away challenged the loose ball recovery ruling, and the play was Upheld.';
+    expect(ruledText(upheld)).toBe(upheld);
+    const bare = 'R.Back up the middle for 3 yards. The Replay Official reviewed the runner was down by contact ruling, and the play was REVERSED.';
+    expect(ruledText(bare)).toBe(bare);
+    // Two reviews on one row: the last ruling stands.
+    expect(ruledText('A. The play was REVERSED. B. The play was REVERSED. C.')).toBe('C. (Reversed on review.)');
   });
 
   it('ignores a score that jumps ahead for one row and drops back, so the real score after it still counts', () => {
