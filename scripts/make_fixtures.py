@@ -1,4 +1,4 @@
-"""Rebuild the test fixtures from the local ESPN cache (.cache/espn, filled by scripts/espn-cache.ts or calibrate.ts).
+"""Rebuild the test fixtures from the local ESPN cache (.cache/espn, filled by scripts/cache-games.ts or calibrate.ts).
 
 The fixtures are ESPN's own play text, so they stay out of git (ESPN's terms don't grant redistributing it); the
 tests that read them skip, with a console line, where they're missing. Run this once after filling the cache:
@@ -133,11 +133,16 @@ def main() -> int:
     ap.add_argument("--out", default=os.path.join(ROOT, "test", "fixtures"))
     a = ap.parse_args()
 
+    def path_of(gid: str) -> str:
+        return os.path.join(a.cache, f"summary-{gid}.json")
+
+    # Every missing game in one message, as the command that fetches them (scripts/cache-games.ts).
+    missing_games = [gid for gid in PLAYS if not os.path.exists(path_of(gid))]
+    if missing_games:
+        sys.exit(f"{len(missing_games)} game(s) are not in {a.cache}; fetch them first:\n  npx tsx scripts/cache-games.ts {' '.join(missing_games)}")
+
     def load(gid: str) -> dict:
-        path = os.path.join(a.cache, f"summary-{gid}.json")
-        if not os.path.exists(path):
-            sys.exit(f"missing {path}: fill the ESPN cache first (npx tsx scripts/espn-cache.ts)")
-        with open(path, encoding="utf-8") as f:
+        with open(path_of(gid), encoding="utf-8") as f:
             return json.load(f)
 
     games = []

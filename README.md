@@ -102,7 +102,7 @@ The polling engine (`src/hooks/poller.ts`) runs under fake timers: a hung reques
 
 Reaction tests (`test/reactions.test.ts`) cover the sync model (the rough guess against the DEN @ PIT research's offsets, one anchor, piecewise anchors across a dropped stretch, the lead, the clamps, saved syncs), YouTube links (watch, youtu.be, live, shorts, embed, every `t=` form, lookalike hosts refused), oEmbed's refusals as sentences, the two data files' readers (refused whole in the wrong shape, a bad entry dropped and named), the big-moment predicate, and that nothing names a YouTube host beyond the two the privacy line allows; with `REACTIONS_ON` off they check that neither exists, so the suite passes in either state. Zoom tests (`test/zoom.test.ts`) cover the window's scale, pinch, the overview strip, and, with the cache, every cached game's plays inside its chart (overtime included).
 
-The two JSON files in `test/fixtures/` are ESPN's own play text, so they stay out of git (ESPN's terms don't grant redistributing it). `python -X utf8 -I scripts/make_fixtures.py` rebuilds them from the local ESPN cache; without them, the tests that read them skip with a console line and the rest run.
+The two JSON files in `test/fixtures/` are ESPN's own play text, so they stay out of git (ESPN's terms don't grant redistributing it). `python -X utf8 -I scripts/make_fixtures.py` rebuilds them from the local ESPN cache, and on a fresh clone prints the one command that fetches the 13 games it needs (`npx tsx scripts/cache-games.ts <ids>`, one polite request each); without them, the tests that read them skip with a console line and the rest run.
 
 ### Hosting (GitHub Pages)
 
