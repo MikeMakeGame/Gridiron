@@ -8,7 +8,7 @@ import type { Game, Play } from '../espn/model';
 import { periodLabel } from '../espn/model';
 import type { Clip } from '../espn/clips';
 import { GROUP_LABEL, GROUP_SHAPE, GROUPS, type MomentGroup, type StoryRow } from '../stats/moments';
-import { fillClass, teamVars } from '../format';
+import { fillClass, lengthText, teamVars } from '../format';
 import { WpDelta } from './Badges';
 
 export function KeyPlays({
@@ -149,12 +149,8 @@ export function ClipThumb({ clip }: { clip: Clip }) {
     >
       {clip.thumb ? <img src={clip.thumb} alt="" loading="lazy" width={96} height={54} /> : <span class="clip-blank" />}
       <span class="clip-play" aria-hidden="true" />
-      {clip.seconds != null && <span class="clip-len">{fmtLen(clip.seconds)}</span>}
+      {clip.seconds != null && <span class="clip-len">{lengthText(clip.seconds)}</span>}
       <span class="sr">Watch on ESPN: {clip.headline}</span>
     </a>
   );
-}
-
-function fmtLen(s: number): string {
-  return `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 }
