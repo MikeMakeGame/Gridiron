@@ -46,8 +46,8 @@ export function Scoreboard() {
   useKeys(SNAPSHOT ? {} : { ArrowLeft: () => step(-1), ArrowRight: () => step(1) });
 
   const live = sb?.events.filter((e) => e.status.type.state === 'in') ?? [];
-  const pre = sb?.events.filter((e) => e.status.type.state === 'pre').sort(byDate) ?? [];
-  const ended = sb?.events.filter((e) => e.status.type.state === 'post').sort(byDate).reverse() ?? [];
+  const pre = byKickoff(sb?.events.filter((e) => e.status.type.state === 'pre') ?? []);
+  const ended = byKickoff(sb?.events.filter((e) => e.status.type.state === 'post') ?? [], true);
   // ESPN marks postponed and canceled games 'post' too; they aren't finals.
   const post = ended.filter((e) => e.status.type.completed);
   const off = ended.filter((e) => !e.status.type.completed);
@@ -142,9 +142,16 @@ function ThemeSwitch() {
   );
 }
 
-const byDate = (a: EspnEvent, b: EspnEvent) => new Date(a.date).getTime() - new Date(b.date).getTime();
+const timeSet = (e: EspnEvent) => e.competitions[0].timeValid !== false;
 
-function GameCard({ e }: { e: EspnEvent }) {
+/** Earliest kickoff first, or latest first; games with no time set go last either way, as ESPN lists them. */
+export function byKickoff(games: EspnEvent[], latestFirst = false): EspnEvent[] {
+  const timed = games.filter(timeSet).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  if (latestFirst) timed.reverse();
+  return [...timed, ...games.filter((e) => !timeSet(e))];
+}
+
+export function GameCard({ e }: { e: EspnEvent }) {
   const c = e.competitions[0];
   const st = e.status.type.state;
   const away = teamInfo(c.competitors.find((x) => x.homeAway === 'away')!);
@@ -159,7 +166,7 @@ function GameCard({ e }: { e: EspnEvent }) {
       ? 'OT'
       : ''
     : st === 'pre'
-      ? kickoffText(e.date)
+      ? kickoffText(e.date, timeSet(e))
       : clockLabel(e.status.type.name, e.status.period ?? 0, e.status.displayClock, e.status.type.shortDetail);
   const winner = done ? (home.score > away.score ? home.id : away.score > home.score ? away.id : '') : '';
   const showScore = st === 'in' || done;

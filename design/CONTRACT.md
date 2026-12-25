@@ -22,7 +22,7 @@ Team tiles wear the team's own colour: an element with `.has-fill` also carries 
 - `.sb-game` card (a button/link). State modifier: `.is-live` | `.is-pre` | `.is-final`. `.is-close` when live and within 8 points in the 4th.
   - `.sb-teams` holds two `.sb-team` bands (away first), each with `--tc` and its fill: `img.logo` (the logo set that reads on the fill), `.abbr`, `.rec` (record "4-2"), `.score`, `.poss` (a small ball marker, present only for the team with the ball), `.is-winner` modifier on the final winner (a pointer in its text colour at the band's edge aims at its score; a visually hidden `.sr` "winner"), `.is-loser` on the final loser (a lighter, smaller score).
   - `.sb-side` (live and pre): the plain box right of the bands, holding `.sb-status` and `.sb-sit` / `.sb-meta`. `.sb-ot` (a final in overtime) is a page-coloured badge over the bands.
-  - `.sb-status`: "Q3 4:12" / "Final" / "Final/OT" / "Mon 5:15 PM".
+  - `.sb-status`: "Q3 4:12" / "Final" / "Final/OT" / "Mon 5:15 PM" / "Time not set" (ESPN has no kickoff time yet).
   - `.sb-sit` (live only): "3rd & 4 · SF 38". `.is-redzone` modifier.
   - `.sb-wp` (live only): a 2-segment bar along the tile's bottom, under the bands, `.sb-wp-away` and `.sb-wp-home` with inline `width:%` and `--tc`.
   - `.sb-meta` (pre only): broadcast + spread, e.g. "ESPN · SF -7.5".

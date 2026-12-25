@@ -3,6 +3,7 @@ import type { EspnCompetitor, EspnDrive, EspnPlay, EspnSituation, EspnSummary, E
 import { estimateEpa, type EpTable } from '../stats/ep';
 import { pairHome, teamFill, type LineLift, type TeamFill } from './colors';
 import { espnUrlOrWarn } from './hosts';
+import { kickoffText } from '../format';
 
 export type PlayKind = 'pass' | 'rush' | 'kick' | 'punt' | 'fg' | 'xp' | 'penalty' | 'other';
 
@@ -539,7 +540,7 @@ export function buildGame(s: EspnSummary, opts: BuildOptions = {}): Game {
   let period = status.period ?? lastPlay?.period ?? 0;
   let clockText =
     status.type.state === 'pre'
-      ? new Date(comp.date).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })
+      ? kickoffText(comp.date, s.header.timeValid !== false && comp.timeValid !== false)
       : clockLabel(status.type.name, period, status.displayClock, status.type.shortDetail);
   if (truncated && lastPlay) {
     state = 'in';

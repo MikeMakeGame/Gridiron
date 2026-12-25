@@ -44,7 +44,10 @@ export function yardText(pos: number): string {
   return p < 50 ? `own ${p}` : `opp ${100 - p}`;
 }
 
-export function kickoffText(iso: string): string {
+/** "Sun 10:00 AM". `timeValid`: false when ESPN marks the time as not set; its date is then a placeholder, the day
+ *  included, so neither is shown. */
+export function kickoffText(iso: string, timeValid = true): string {
+  if (!timeValid) return 'Time not set';
   const d = new Date(iso);
   return d.toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 }
