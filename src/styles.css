@@ -105,7 +105,6 @@ img { display: block; }
 }
 .fresh::before { content: ""; width: 6px; height: 6px; background: currentColor; flex: none; }
 .fresh-dot { display: none; }
-.sbar-mid .fresh { max-width: 132px; overflow: hidden; text-overflow: ellipsis; }
 .fresh.is-live  { color: var(--live); background: rgb(61 220 132 / .10); }
 .fresh.is-live::before { border-radius: 50%; }
 .fresh.is-stale { color: var(--warn); background: rgb(255 176 32 / .12); }
@@ -222,69 +221,80 @@ img { display: block; }
 .sb-wp-home { border-radius: 0 2px 2px 0; }
 .sb-wp-away:only-child, .sb-wp-home:only-child { border-radius: 2px; }
 
-/* game page: the score bar and the tabs stick together ---------------------- */
+/* game page: the score bar sticks to the top, the tabs to the bottom (.dock) ---------------------- */
+.view-game { --dock-h: 56px; padding-bottom: calc(var(--dock-h) + 16px + env(safe-area-inset-bottom, 0px)); }
+.view-game.is-replaying { --dock-h: 106px; } /* the replay's bar rides on the tabs */
 .game-head {
   position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--page); box-shadow: 0 -48px 0 var(--page);
   margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr));
 }
 .game-head .scorebar { margin-inline: 0; }
-/* each half runs to its screen edge, in its team's fill when it has one; the clock sits between them on the page */
+/* each half runs to its screen edge, in its team's fill when it has one; the clock and the game's one action sit between
+   them on the page, in a fixed width so a ticking clock never moves the halves. One row: the logo, the abbreviation
+   (turnovers under it), the score (timeouts under it), the ball. The rows have fixed heights, so the two scores always
+   share a line whatever each side has under it. */
 .scorebar {
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch;
-  padding: 0; min-height: 72px; border-bottom: 1px solid var(--line2);
+  display: grid; grid-template-columns: minmax(0, 1fr) 104px minmax(0, 1fr); align-items: stretch;
+  padding: 0; border-bottom: 1px solid var(--line2);
 }
 .sbar-team {
-  display: grid; align-items: center; column-gap: 8px; padding: 8px 0 7px; border-bottom: 3px solid var(--ta);
+  display: grid; grid-template-rows: 21px 16px 7px; align-items: center; column-gap: 7px; padding: 6px 0 5px; border-bottom: 3px solid var(--ta);
   margin-bottom: -1px; min-width: 0;
 }
-.sbar-team.away { grid-template-columns: 34px auto 1fr; justify-items: start; padding-left: var(--gl); padding-right: 8px; }
-.sbar-team.home { grid-template-columns: 1fr auto 34px; justify-items: end; text-align: right; padding-right: var(--gr); padding-left: 8px; }
+.sbar-team.away { grid-template-columns: 32px auto auto 1fr; justify-items: start; padding-left: max(11px, env(safe-area-inset-left, 0px)); padding-right: 5px; }
+.sbar-team.home { grid-template-columns: 1fr auto auto 32px; justify-items: end; text-align: right; padding-right: max(11px, env(safe-area-inset-right, 0px)); padding-left: 5px; }
 .sbar-team.has-fill { background: var(--fill); color: var(--on-fill); border-bottom-color: var(--fill2); box-shadow: inset 0 0 0 1px var(--tile-edge); }
 /* a final: the winner's mark (in the ball's slot, pointing at the score), the loser's score lighter and smaller */
-.win-mark { grid-row: 2; align-self: center; width: 0; height: 0; border: 7px solid transparent; }
-.sbar-team.away .win-mark { grid-column: 3; border-left-width: 0; border-right-color: currentColor; }
+.win-mark { grid-row: 1 / -1; width: 0; height: 0; border: 6px solid transparent; }
+.sbar-team.away .win-mark { grid-column: 4; border-left-width: 0; border-right-color: currentColor; }
 .sbar-team.home .win-mark { grid-column: 1; border-right-width: 0; border-left-color: currentColor; }
 .sbar-team.is-loser .score { font-weight: 500; font-size: 32px; }
 .sbar-team.has-fill .abbr, .sbar-team.has-fill .score.is-pre { color: var(--on-fill); }
 .sbar-team.has-fill .to { background: var(--on-fill); }
 .sbar-team.has-fill .to.used { background: none; box-shadow: inset 0 0 0 1px var(--on-fill); }
 /* turnovers keep their red on a chip of page, since a red fill would swallow them */
-.sbar-team.has-fill .giveaways { padding: 3px 5px 2px; background: var(--bg); border-radius: 2px; }
-.sbar-team .logo { width: 34px; height: 34px; grid-row: 1 / 3; }
+.sbar-team.has-fill .giveaways { padding: 3px 4px 2px; background: var(--bg); border-radius: 2px; }
+.sbar-team .logo { width: 32px; height: 32px; grid-row: 1 / -1; }
 .sbar-team.away .logo { grid-column: 1; }
-.sbar-team.home .logo { grid-column: 3; }
-.sbar-team .abbr { grid-row: 1; font-weight: 700; font-size: 15px; letter-spacing: .12em; color: var(--tx2); line-height: 1; align-self: end; padding-bottom: 3px; }
-.sbar-team .score { grid-row: 2; font-weight: 700; font-size: 40px; line-height: .86; letter-spacing: -.01em; }
-.sbar-team .score.is-pre { font-size: 26px; line-height: 1.2; color: var(--tx2); letter-spacing: .02em; }
-.sbar-team.away .abbr, .sbar-team.away .score { grid-column: 2; }
-.sbar-team.home .abbr, .sbar-team.home .score { grid-column: 2; }
-/* timeouts and giveaways sit under the score, clear of the clock in the middle */
-.sbar-glyphs { grid-row: 3; grid-column: 2; display: flex; align-items: center; gap: 10px; padding-top: 6px; min-height: 18px; }
-.sbar-team.home .sbar-glyphs { flex-direction: row-reverse; }
-.sbar-team .tos { display: flex; gap: 4px; }
+.sbar-team.home .logo { grid-column: 4; }
+.sbar-team .abbr { grid-row: 1 / -1; font-weight: 700; font-size: 18px; letter-spacing: .05em; color: var(--tx2); line-height: 1; }
+.sbar-team .score { grid-row: 1 / -1; font-weight: 700; font-size: 38px; line-height: .86; letter-spacing: -.01em; }
+.sbar-team .score.is-pre { font-size: 21px; line-height: 1.2; color: var(--tx2); letter-spacing: .02em; }
+.sbar-team.away .abbr, .sbar-team.away .giveaways { grid-column: 2; }
+.sbar-team.home .abbr, .sbar-team.home .giveaways { grid-column: 3; }
+.sbar-team.away .score, .sbar-team.away .tos { grid-column: 3; }
+.sbar-team.home .score, .sbar-team.home .tos { grid-column: 2; }
+.sbar-glyphs { display: contents; }
+.sbar-team .giveaways { grid-row: 2 / -1; align-self: start; }
+.sbar-team:has(.giveaways) .abbr { grid-row: 1; }
+.sbar-team .tos { grid-row: 3; align-self: end; justify-self: center; display: flex; gap: 4px; }
+.sbar-team:has(.tos) .score { grid-row: 1 / 3; }
 .giveaways { display: inline-flex; align-items: center; gap: 3px; font: 700 13px/1 var(--disp); color: var(--bad); letter-spacing: .04em; }
-.to { width: 7px; height: 7px; border-radius: 50%; background: var(--tx); display: block; }
+.to { width: 6px; height: 6px; border-radius: 50%; background: var(--tx); display: block; }
 .to.used { background: none; box-shadow: inset 0 0 0 1px var(--tx3); }
-.sbar-team .poss { grid-row: 2; align-self: center; }
-.sbar-team.away .poss { grid-column: 3; }
+.sbar-team .poss { grid-row: 1 / -1; }
+.sbar-team:has(.tos) .poss { grid-row: 1 / 3; }
+.sbar-team.away .poss { grid-column: 4; }
 .sbar-team.home .poss { grid-column: 1; }
-.sbar-mid { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; padding: 0 10px; }
-.clock { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 21px; letter-spacing: .06em; text-transform: uppercase; line-height: 1; white-space: nowrap; }
-.clock .icon { color: var(--tx2); }
+.sbar-mid { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 2px 0 0; }
+.clock { font-weight: 700; font-size: 20px; letter-spacing: .03em; text-transform: uppercase; line-height: 1; white-space: nowrap; }
+/* the pill, Replay, or the word for a replay: small to look at, the whole middle of the bar to tap */
+.sbar-mid .fresh, .sbar-act, .sbar-tag { position: relative; height: 20px; padding: 1px 8px 0; font: 700 11.5px/1 var(--disp); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+.sbar-act { display: inline-flex; align-items: center; color: var(--tx); border-radius: 10px; box-shadow: inset 0 0 0 1px var(--tx3); }
+.sbar-act:hover { background: var(--s2); }
+.sbar-mid .fresh::after, .sbar-act::after { content: ""; position: absolute; inset: -32px -14px -8px; }
+.sbar-tag { display: inline-flex; align-items: center; color: var(--warn); }
 
-/* tabs: four, under the score bar, where the eye already is */
-.tabs { display: flex; border-bottom: 1px solid var(--line2); padding: 0 var(--gr) 0 var(--gl); }
+/* tabs: an icon and a word each, in the dock; the open one is brighter and wears a bar along its top */
+.tabs { flex: 1; min-width: 0; display: flex; }
 .tab {
-  flex: 1; position: relative; height: 44px; text-align: center;
-  font: 700 14px/1 var(--disp); letter-spacing: .16em; text-transform: uppercase; color: var(--tx3);
-  box-shadow: inset 0 -2px 0 transparent; transition: color .12s ease;
+  flex: 1 1 0; min-width: 0; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  font: 700 11.5px/1 var(--disp); letter-spacing: .04em; text-transform: uppercase; color: var(--tx3); transition: color .12s ease;
 }
 .tab:hover:not(:disabled) { color: var(--tx); }
-.tab.is-on { color: var(--tx); box-shadow: inset 0 -3px 0 var(--tx); }
+.tab.is-on { color: var(--tx); box-shadow: inset 0 3px 0 var(--tx); }
 .tab:disabled { opacity: .35; cursor: default; }
-.tab-dot { position: absolute; top: 11px; margin-left: 4px; width: 6px; height: 6px; border-radius: 50%; background: var(--live); }
-/* five tabs on a narrow phone: tighter letters so "Standouts" fits */
-@media (max-width: 420px) { .tab { font-size: 12.5px; letter-spacing: .06em; } }
+.tab-dot { position: absolute; top: 7px; left: calc(50% + 9px); width: 7px; height: 7px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 1.5px var(--page); }
 
 .icon { flex: none; display: inline-block; vertical-align: middle; --icon-cut: var(--bg); }
 
@@ -661,7 +671,7 @@ img { display: block; }
 .react-approx { margin-right: -3px; color: var(--warn); }
 /* the player, docked above the bottom bar: the video left, the moment and Sync here right, the streamers under both */
 .react-panel {
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(56px + env(safe-area-inset-bottom, 0px)); z-index: 25;
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--dock-h, 56px) + env(safe-area-inset-bottom, 0px)); z-index: 25;
   width: min(100%, 560px); display: grid; grid-template-columns: minmax(0, 56%) minmax(0, 1fr); gap: 8px 10px;
   padding: 10px var(--gr, 16px) 10px var(--gl, 16px); background: var(--page); border-top: 1px solid var(--line2);
   box-shadow: 0 -12px 24px rgb(0 0 0 / .35);
@@ -691,7 +701,7 @@ img { display: block; }
 }
 .react-tab.is-on { color: var(--tx); background: var(--s2); border: 1px solid var(--tx3); }
 /* the page leaves room under the list for the docked player */
-.has-react { padding-bottom: calc(64px + var(--react-h, 220px) + env(safe-area-inset-bottom, 0px)); } /* --react-h: the panel's measured height */
+.view-game.has-react { padding-bottom: calc(var(--dock-h) + 8px + var(--react-h, 220px) + env(safe-area-inset-bottom, 0px)); } /* --react-h: the panel's measured height */
 @media (max-width: 420px) { .react-side .react-note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; } }
 /* a live game: one line saying why there are no reactions yet */
 .react-live { padding: 10px 0 2px; font-size: 13px; line-height: 1.35; color: var(--tx3); }
@@ -875,38 +885,40 @@ img { display: block; }
 .adv .topplays .play-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 
 /* replay bar */
-.replay { flex: 1; display: flex; align-items: center; gap: 12px; }
+.replay { flex: 1; display: flex; align-items: center; gap: 12px; height: 50px; padding: 0 var(--gr) 0 var(--gl); border-bottom: 1px solid var(--line); }
 .replay-scrub { min-width: 0; }
-.replay-toggle { width: 44px; height: 44px; font-size: 14px; text-align: center; box-shadow: inset 0 0 0 1px var(--line2); }
-.replay-exit { height: 44px; padding: 0 12px; font: 700 14px/1 var(--disp); letter-spacing: .14em; text-transform: uppercase; color: var(--tx2); box-shadow: inset 0 0 0 1px var(--line2); }
+.replay-toggle { width: 44px; height: 40px; font-size: 14px; text-align: center; box-shadow: inset 0 0 0 1px var(--line2); }
+.replay-exit { height: 40px; padding: 0 12px; font: 700 14px/1 var(--disp); letter-spacing: .14em; text-transform: uppercase; color: var(--tx2); box-shadow: inset 0 0 0 1px var(--line2); }
 .replay-scrub { flex: 1; accent-color: var(--hi); height: 28px; }
 .replay-pos { font: 700 15px/1 var(--disp); letter-spacing: .06em; color: var(--tx2); min-width: 6ch; text-align: right; }
 .replay-pos.is-held { color: var(--warn); } /* the replay holds before a play whose data doesn't read */
 
 /* nav, footer, states ---------------------------------------------------------- */
-/* bottom bars: where the thumb already is. The game's dock (back + its one action) and, on phones, the week bar. */
+/* bottom bars: where the thumb already is. The game's dock (back, then the tabs) and, on phones, the week bar. */
 .dock, .weekbar {
   position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%, 560px); z-index: 30;
-  display: flex; align-items: center; min-height: calc(56px + env(safe-area-inset-bottom, 0px));
-  background: var(--page); border-top: 1px solid var(--line2);
-  padding: 0 var(--gr) env(safe-area-inset-bottom, 0px) var(--gl);
+  background: var(--page); border-top: 1px solid var(--line2); padding-bottom: env(safe-area-inset-bottom, 0px);
 }
-.dock { justify-content: space-between; gap: 12px; }
+.dock-row, .weekbar { display: flex; align-items: center; min-height: 55px; padding-inline: var(--gl) var(--gr); }
+.dock-row { justify-content: space-between; gap: 12px; }
 .dock-back {
   display: flex; align-items: center; gap: 8px; min-height: 52px; padding-right: 16px;
   font: 700 15px/1 var(--disp); letter-spacing: .14em; text-transform: uppercase; color: var(--tx);
 }
 .dock-back::before { content: ""; width: 8px; height: 8px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+/* beside the tabs, back is a sixth cell of the same shape, ruled off from them */
+.dock.has-tabs .dock-row { align-items: stretch; gap: 0; padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
+.dock.has-tabs .dock-back {
+  flex: none; width: 58px; min-height: 0; flex-direction: column; justify-content: center; gap: 9px; padding: 5px 2px 0; border-right: 1px solid var(--line);
+  font-size: 11.5px; letter-spacing: .02em; color: var(--tx2); text-align: center; white-space: nowrap;
+}
+.dock.has-tabs .dock-back::before { width: 10px; height: 10px; margin-left: 4px; }
 .dock-right { display: flex; align-items: center; }
 .dock-right .fresh { height: 44px; padding: 0 14px 0 13px; border-radius: 22px; font-size: 14px; }
 /* the top-bar pill looks small but takes a 44 px tap */
 .topbar .fresh { position: relative; }
 .topbar .fresh::after { content: ""; position: absolute; inset: -11px -6px; }
-.dock-btn {
-  min-height: 44px; padding: 0 16px; font: 700 15px/1 var(--disp); letter-spacing: .14em; text-transform: uppercase;
-  color: var(--tx); box-shadow: inset 0 0 0 1px var(--line2);
-}
-.dock-btn:hover, .dock-back:hover { background: var(--s1); }
+.dock-back:hover { background: var(--s1); }
 .weekbar { justify-content: space-between; }
 .weekbar .week-step {
   width: auto; min-width: 64px; height: 52px; white-space: nowrap; padding: 0 2px;
@@ -959,12 +971,17 @@ img { display: block; }
 /* small + large ------------------------------------------------------------------- */
 @media (max-width: 350px) {
   .app { --gl: max(12px, env(safe-area-inset-left, 0px)); --gr: max(12px, env(safe-area-inset-right, 0px)); }
-  .sbar-team .score { font-size: 38px; }
-  .sbar-team .logo { width: 26px; height: 26px; }
-  .sbar-team.away { grid-template-columns: 26px auto 1fr; }
-  .sbar-team.home { grid-template-columns: 1fr auto 26px; }
-  .sbar-mid { padding: 0 6px; }
-  .clock { font-size: 18px; }
+  .scorebar { grid-template-columns: minmax(0, 1fr) 90px minmax(0, 1fr); }
+  .sbar-team { column-gap: 5px; }
+  .sbar-team .score { font-size: 32px; }
+  .sbar-team.is-loser .score { font-size: 28px; }
+  .sbar-team .abbr { font-size: 16px; }
+  .sbar-team .logo { width: 24px; height: 24px; }
+  .sbar-team.away { grid-template-columns: 24px auto auto 1fr; padding-left: 7px; }
+  .sbar-team.home { grid-template-columns: 1fr auto auto 24px; padding-right: 7px; }
+  .clock { font-size: 17px; }
+  .dock.has-tabs .dock-back { width: 50px; }
+  .tab { font-size: 10.5px; letter-spacing: 0; }
   .situation { font-size: 31px; }
   .sb-list { grid-template-columns: minmax(0, 1fr); }
   .nums { grid-template-columns: 1fr 74px 74px; }

@@ -2,7 +2,7 @@
 // (emoji differ by OS). Each draws on a 16 x 16 grid.
 import type { JSX } from 'preact';
 
-export type IconName = 'clock' | 'ball' | 'turnover' | 'flag' | 'goalpost' | 'play' | 'bolt' | 'sack' | 'zone' | 'stop';
+export type IconName = 'clock' | 'ball' | 'turnover' | 'flag' | 'goalpost' | 'play' | 'bolt' | 'sack' | 'zone' | 'stop' | 'field' | 'chart' | 'star' | 'bars' | 'jersey';
 
 const PATHS: Record<IconName, JSX.Element> = {
   clock: (
@@ -62,6 +62,30 @@ const PATHS: Record<IconName, JSX.Element> = {
       <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5" />
       <path d="M3.6 12.4 12.4 3.6" stroke="currentColor" stroke-width="1.5" />
     </>
+  ),
+  // The game page's five tabs: the field from above, the win-probability line, a star, two sides' bars, a jersey.
+  field: (
+    <>
+      <rect x="1.5" y="3.5" width="13" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1.4" />
+      <path d="M4.6 3.5v9M8 3.5v9M11.4 3.5v9" stroke="currentColor" stroke-width="1.2" />
+    </>
+  ),
+  chart: (
+    <>
+      <path d="M1.8 11.2 4.9 7.4l2.6 2.4 3-5.2 3.4 2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+      <circle cx="10.5" cy="4.5" r="1.9" fill="currentColor" />
+    </>
+  ),
+  star: <path d="m8 1.9 1.9 3.9 4.2.6-3 3 .7 4.2L8 11.6l-3.8 2 .7-4.2-3-3 4.2-.6Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />,
+  bars: <path d="M7 4.2H3.6M9 4.2h4.6M7 8H1.8M9 8h2.8M7 11.8H4.8M9 11.8h5.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />,
+  jersey: (
+    <path
+      d="M5.6 2.4 1.8 4.6l1.3 3.2 1.7-.6v6.4h6.4V7.2l1.7.6 1.3-3.2-3.8-2.2C9.9 3.9 6.1 3.9 5.6 2.4Z"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.4"
+      stroke-linejoin="round"
+    />
   ),
 };
 

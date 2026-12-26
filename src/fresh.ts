@@ -31,6 +31,9 @@ export function nextCheckText(due: number | null, now: number): string {
   return `Next check at ${clock(due)}; tap the pill to try now.`;
 }
 
+/** The pill's text for a narrow spot: "ESPN" goes (the page names it where it matters), the fact stays. */
+export const shortFresh = (text: string): string => text.replace("can't read ESPN", "can't read").replace('ESPN says wait', 'wait').replace('tap to refresh', 'refresh');
+
 const clock = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
 export function freshLook({ live, lastOk, polling, error, unreadable, retryAt }: FreshInput, now: number): FreshLook {
