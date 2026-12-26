@@ -2,7 +2,8 @@
 // scorebar reads. On the grass: the red zone the offense is driving at, the drive so far, the line of scrimmage (blue)
 // and the line to gain (yellow), the last snap's path (a throw flies, a run stays down) and the ball. Every one of them
 // is placed by the same projection as the yard lines (../field/view), so the picture is as exact as a flat one.
-// After a final it draws one play instead: from its snap to where it ended.
+// It also draws one finished play, from its snap to where it ended: a final's play of the game, and a story event picked
+// from the list.
 // ESPN's yard lines count from the home goal line; here x counts from the away goal line (0) to the home one (100).
 import { firstSnap, type Game, type Play, type TeamInfo } from '../espn/model';
 import { useWidth } from '../hooks/usePoll';
@@ -89,6 +90,9 @@ export function drawable(p: Play): boolean {
   return p.kind === 'fg' ? p.scoring : (p.kind === 'pass' || p.kind === 'rush') && p.down > 0 && Math.abs(p.yards) >= 1;
 }
 
+/** How the ball moved: a sack or a scramble stays on the ground, though ESPN files both under passes. */
+export const howMoved = (p: Play): PlayPath['how'] => (p.kind === 'fg' ? 'kick' : p.kind === 'pass' && !/sacked|scrambles/i.test(p.text) ? 'pass' : 'run');
+
 function playScene(g: Game, p: Play): Scene {
   const off = p.offenseId === g.home.id ? g.home : g.away;
   const dir = off === g.away ? 1 : -1;
@@ -96,9 +100,18 @@ function playScene(g: Game, p: Play): Scene {
   const goal = off === g.away ? 100 : 0;
   // A touchdown ends in the end zone, and a field goal at the posts on its back line.
   const to = p.kind === 'fg' ? goal + dir * 10 : p.offPts >= 6 ? goal + dir * 5 : clamp(los + dir * p.yards);
-  const how = p.kind === 'fg' ? 'kick' : p.kind === 'pass' && !/scrambles/i.test(p.text) ? 'pass' : 'run';
+  const how = howMoved(p);
   // A kick leaves the ground about seven yards behind the snap.
-  return { off, toRight: dir > 0, los, gain: null, driveFrom: null, path: { from: how === 'kick' ? los - dir * 7 : los, to, how }, ball: to, hot: false };
+  return {
+    off,
+    toRight: dir > 0,
+    los,
+    gain: how !== 'kick' && p.distance < p.ytg ? clamp(los + dir * p.distance) : null,
+    driveFrom: null,
+    path: { from: how === 'kick' ? los - dir * 7 : los, to, how },
+    ball: to,
+    hot: false,
+  };
 }
 
 function Picture({ f, g, s, note }: { f: FieldView; g: Game; s: Scene | null; note?: string }) {
@@ -329,7 +342,7 @@ function lastSnap(plays: Play[], g: Game, los: number): PlayPath | null {
   const from = spotX(g, p.offenseId, p.ytg);
   const to = spotX(g, p.endTeamId, p.endYtg);
   if (Math.abs(to - los) > 1.5 || Math.abs(to - from) < 1) return null;
-  return { from, to, how: p.kind === 'pass' && !/sacked|scrambles/i.test(p.text) ? 'pass' : 'run' };
+  return { from, to, how: howMoved(p) };
 }
 
 function spotWords(g: Game, x: number): string {

@@ -102,6 +102,17 @@ export function GamePage({ id }: { id: string }) {
   const [playing, setPlaying] = useState(false);
   const [picked, setTab] = useState<Tab | null>(tabFromHash);
   const [selected, setSelected] = useState<string | null>(null);
+  // The picked play whose row draws it on the field: set by a tap on a row or a marker. A finger dragged along the chart
+  // clears it, or rows would open and close under every event it passes and the list would jump.
+  const [drawn, setDrawn] = useState<string | null>(null);
+  const pick = (playId: string | null) => {
+    setSelected(playId);
+    setDrawn(playId);
+  };
+  const scrub = (playId: string | null) => {
+    setSelected(playId);
+    setDrawn(null);
+  };
   const [filters, toggleFilter] = useStoryFilters();
   // The score bar's height, so the Story tab's chart pins just under it.
   const [headRef, headH] = useHeight<HTMLDivElement>();
@@ -278,7 +289,7 @@ export function GamePage({ id }: { id: string }) {
   };
   // A rail marker tapped while the player is open moves the player to that play, on the same streamer.
   const onMarker = (playId: string | null) => {
-    setSelected(playId);
+    pick(playId);
     if (react && playId && reactIds.has(playId)) openReaction(playId, react.videoId);
   };
 
@@ -561,7 +572,7 @@ export function GamePage({ id }: { id: string }) {
                     <div class="story">
                       <div class="story-pin" ref={pinRef}>
                         {g.plays.length > 0 ? (
-                          <WpChart g={g} marks={marks} clipIds={clipIds} reactIds={reactIds} selected={selected} onSelect={setSelected} onMarker={onMarker} short={short} />
+                          <WpChart g={g} marks={marks} clipIds={clipIds} reactIds={reactIds} selected={selected} onSelect={scrub} onMarker={onMarker} short={short} />
                         ) : (
                           <p class="empty">The story starts at kickoff.</p>
                         )}
@@ -576,7 +587,8 @@ export function GamePage({ id }: { id: string }) {
                           total={events.length}
                           clips={clips.byPlay}
                           selected={selected}
-                          onSelect={setSelected}
+                          drawn={drawn}
+                          onSelect={pick}
                           reactIds={reactIds}
                           renderReact={(p) => <ReactButtons play={p} r={reactions} onGo={(v) => openReaction(p.id, v)} />}
                         />

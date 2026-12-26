@@ -653,6 +653,8 @@ img { display: block; }
 .kp > .mk .mk-shape { width: 21px; height: 21px; }
 .kp > :is(.mk-td, .mk-fg, .mk-safety, .mk-two-pt, .mk-int, .mk-fumble, .mk-muff, .mk-downs) .mk-shape { width: 25px; height: 25px; }
 /* the head runs the row's width; under it the text, and the swing at the right edge, level with its first line */
+/* the picked play on the field, the row's full width */
+.kp > .field { grid-column: 1 / -1; margin: 10px 0 0; }
 .kp-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 4px; align-items: start; }
 .kp-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
 .kp-team { align-self: center; padding: 3px 5px 3px; font: 700 12px/1 var(--disp); letter-spacing: .08em; color: var(--on-ta); background: var(--ta); border-radius: 2px; }

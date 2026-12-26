@@ -1,6 +1,7 @@
 // The story as a list: each event with its time, what it was, the score after it, a line more (who was hurt, the
 // penalty, how the punt ended), how far it swung the game, and ESPN's highlight clip when there is one (a thumbnail
-// that opens ESPN's own player). A row keeps the play's text short until it is picked. Quarter dividers between them.
+// that opens ESPN's own player). A row keeps the play's text short until it is picked, and then draws the play on the
+// field where it can (./Field `drawable`). Quarter dividers between them.
 // Above the list, the filter chips; the chart and the chips stay pinned while the list scrolls under them.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
@@ -10,6 +11,7 @@ import type { Clip } from '../espn/clips';
 import { GROUP_LABEL, GROUP_SHAPE, GROUPS, type MomentGroup, type StoryRow } from '../stats/moments';
 import { fillClass, shortPlay, teamVars } from '../format';
 import { WpDelta } from './Badges';
+import { drawable, Field } from './Field';
 import { StoryIcon } from './StoryIcons';
 
 export function KeyPlays({
@@ -18,6 +20,7 @@ export function KeyPlays({
   total,
   clips,
   selected,
+  drawn,
   onSelect,
   reactIds,
   renderReact,
@@ -28,6 +31,8 @@ export function KeyPlays({
   total: number;
   clips: Map<string, Clip>;
   selected: string | null;
+  /** The play whose row shows it on the field: the picked one after a tap, none while a finger drags along the chart. */
+  drawn: string | null;
   onSelect: (id: string | null) => void;
   /** Big moments with streamer reactions (./Reactions): the first row of each such play carries the ▶s. */
   reactIds?: Set<string>;
@@ -119,6 +124,7 @@ export function KeyPlays({
               )}
             </div>
             {clip && <ClipThumb clip={clip} />}
+            {on && drawn === m.play.id && m.primary && drawable(m.play) && <Field g={g} spot={null} play={m.play} />}
             {react && renderReact!(m.play)}
           </li>
         );

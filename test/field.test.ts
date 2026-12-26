@@ -1,6 +1,6 @@
 // The field's perspective (src/field/view): deep, but still exact. And which finished plays it may draw.
 import { describe, expect, it } from 'vitest';
-import { drawable } from '../src/components/Field';
+import { drawable, howMoved } from '../src/components/Field';
 import type { Play } from '../src/espn/model';
 import { fieldView, flight, throwHeight } from '../src/field/view';
 
@@ -70,13 +70,21 @@ describe('a throw', () => {
   });
 });
 
-describe('the play of the game', () => {
+describe('a finished play', () => {
   const play = (p: Partial<Play>): Play => ({ kind: 'pass', down: 2, yards: 46, noPlay: false, turnover: false, scoring: true, text: '', ...p }) as Play;
 
   it('draws a completion, a run and a good field goal', () => {
     expect(drawable(play({}))).toBe(true);
     expect(drawable(play({ kind: 'rush', yards: -4, scoring: false }))).toBe(true);
     expect(drawable(play({ kind: 'fg', yards: 0 }))).toBe(true);
+  });
+
+  it('keeps a sack and a scramble on the ground, though ESPN files them under passes', () => {
+    expect(howMoved(play({ text: 'Q.Testman pass deep middle to W.Wideout for 46 yards, TOUCHDOWN.' }))).toBe('pass');
+    expect(howMoved(play({ text: '(Shotgun) Q.Testman sacked at AWY 30 for -6 yards (D.Rusher).', yards: -6 }))).toBe('run');
+    expect(howMoved(play({ text: '(Shotgun) Q.Testman scrambles left end to HOM 40 for 12 yards.', yards: 12 }))).toBe('run');
+    expect(howMoved(play({ kind: 'rush' }))).toBe('run');
+    expect(howMoved(play({ kind: 'fg' }))).toBe('kick');
   });
 
   it('leaves alone what ESPN gives no single path for', () => {
