@@ -145,9 +145,8 @@ export const isShortScreen = (h: number): boolean => h > 0 && h <= 700;
 
 /** The Story's chart pins under the score bar only while the two together take at most this share of the screen;
  *  past it (a phone turned to landscape) the pin would leave too little list, so it scrolls with the page instead.
- *  Measured on the built page (fix-1123, a final's Story tab): portrait 390x844 takes 46%, a short portrait 375x640
- *  51% (an iPhone SE under Safari's bars, ~375x553, about 59%), 1024x768 56%, landscape 844x390 94%. The review's
- *  estimate of ~45% would have unpinned the portrait phone the pin was built for, so the cut sits between the
+ *  Measured on the built page (a final's Story tab): portrait 390x844 takes 34%, a short portrait 375x640 40% (an
+ *  iPhone SE under Safari's bars, ~375x553, 46%), 1024x768 43%, landscape 844x390 76%; the cut sits between the
  *  portrait cases and landscape. */
 export const PIN_MAX_SHARE = 0.65;
 
