@@ -4,7 +4,7 @@
 // position compare, then the box score). The tabs and the way back sit in a bottom dock, where the thumb is.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useErrorBoundary, useMemo, useRef, useState } from 'preact/hooks';
-import { getBaselines, getEpTable } from '../espn/api';
+import { getBaselines, getEpTable, SNAPSHOT } from '../espn/api';
 import { matchClips } from '../espn/clips';
 import { buildGame, firstSnap, periodLabel, type Drive, type Game, type Play, type TeamInfo } from '../espn/model';
 import { NO_READ, readSummary, replayAt, type ModelRead, type ReplayKnown } from '../espn/read';
@@ -503,7 +503,8 @@ export function GamePage({ id }: { id: string }) {
               }
             />
             {read.problem && replay == null && <StuckNote at={read.acceptedAt} due={poll.polling ? poll.due : null} />}
-            {g.state === 'pre' && <KickoffNote kickoff={g.kickoff} timeValid={read.data?.header.timeValid !== false && read.data?.header.competitions[0].timeValid !== false} />}
+            {/* The offline copy checks nothing, so it has no kickoff to wait for. */}
+            {g.state === 'pre' && !SNAPSHOT && <KickoffNote kickoff={g.kickoff} timeValid={read.data?.header.timeValid !== false && read.data?.header.competitions[0].timeValid !== false} />}
 
             {replayStuck && <p class="feed-note" role="status">The replay can't go past this play: ESPN's data for the next one doesn't read.</p>}
 
