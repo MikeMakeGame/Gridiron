@@ -49,8 +49,9 @@ export function KeyPlays({
     // No row for it: the play was picked by dragging along the chart, or a chip has since hidden its event. Nothing
     // to scroll to, and nothing wrong, so no log.
     if (!row) return;
-    const pin = list.current.closest('.story')?.querySelector('.story-pin');
-    const top = (pin?.getBoundingClientRect().bottom ?? 0) + 8;
+    // Under the pinned chart; where the chart isn't pinned (a phone on its side), under the score bar.
+    const above = document.querySelector(list.current.closest('.is-unpinned') ? '.game-head' : '.story-pin');
+    const top = (above?.getBoundingClientRect().bottom ?? 0) + 8;
     // The docked reaction player (./Reactions), when open, sits above the dock and covers the list too.
     const bottom = ((document.querySelector('.react-panel') ?? document.querySelector('.dock'))?.getBoundingClientRect().top ?? window.innerHeight) - 8;
     const r = row.getBoundingClientRect();
