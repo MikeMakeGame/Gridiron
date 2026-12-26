@@ -31,8 +31,10 @@ export function nextCheckText(due: number | null, now: number): string {
   return `Next check at ${clock(due)}; tap the pill to try now.`;
 }
 
-/** The pill's text for a narrow spot: "ESPN" goes (the page names it where it matters), the fact stays. */
-export const shortFresh = (text: string): string => text.replace("can't read ESPN", "can't read").replace('ESPN says wait', 'wait').replace('tap to refresh', 'refresh');
+/** The pill's text for a narrow spot: "ESPN" goes (the page names it where it matters), and the arrow before a day and a
+ *  time, which fill the spot on a 320 px phone; the fact stays. */
+export const shortFresh = (text: string): string =>
+  text.replace("can't read ESPN", "can't read").replace('ESPN says wait', 'wait').replace('tap to refresh', 'refresh').replace(/^↻ (?!\d)/, '');
 
 const clock = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 /** Past this age a time alone could be any day's, so the pill names the day too. */

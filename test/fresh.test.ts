@@ -1,7 +1,7 @@
 // The freshness pill tells the truth: its age is the age of the game on screen, and an update that couldn't be read
 // turns it amber, never green, however recently the fetch itself came back.
 import { describe, expect, it, vi } from 'vitest';
-import { freshLook, nextCheckText, SOON_MS } from '../src/fresh';
+import { freshLook, nextCheckText, shortFresh, SOON_MS } from '../src/fresh';
 import { NO_READ, readSummary, type ModelRead } from '../src/espn/read';
 import type { EspnSummary } from '../src/espn/types';
 
@@ -76,6 +76,9 @@ describe('the pill', () => {
     const old = freshLook(idle, at + 3 * 86_400_000);
     expect(old.text).toContain(day);
     expect(old.label).toContain(day);
+    // In the score bar the day takes the arrow's room; a time alone keeps it.
+    expect(shortFresh('↻ Wed 12:59 PM')).toBe('Wed 12:59 PM');
+    expect(shortFresh('↻ 12:59 PM')).toBe('↻ 12:59 PM');
   });
 
   it('counts down when ESPN asked for a wait', () => {
