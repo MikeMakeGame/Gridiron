@@ -16,6 +16,10 @@ const real = (s: EspnSummary): EspnSummary => JSON.parse(JSON.stringify(s).repla
 const DIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16, 21];
 const EP: EpTable = { version: 1, built: 'test', seasons: [], distBuckets: DIST, ep: [0, 1, 2, 3].map((d) => DIST.map(() => Array.from({ length: 99 }, (_, y) => (99 - y) / 20 - d * 0.5))) };
 
+// Node's fs, loaded by name as test/baselines.test.ts does (the tsconfig is the browser's); vitest serves CSS as empty.
+const { readFileSync } = await (import(/* @vite-ignore */ `node:${'fs'}`) as Promise<{ readFileSync: (p: URL, enc: string) => string }>);
+const STYLES = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
+
 let root: El;
 let answer: EspnSummary;
 let asked: string[];
@@ -116,6 +120,45 @@ describe('a game called off', () => {
     expect(isFinal(status(madeUpSummary()))).toBe(true);
     expect(isFinal(status(calledOff('STATUS_POSTPONED', 'Postponed', 0)))).toBe(false);
     expect(isFinal(undefined)).toBe(false);
+  });
+});
+
+/** The made-up game still on, `plays` plays in. */
+const live = (plays: number): EspnSummary => {
+  const s = madeUpSummary();
+  s.header.competitions[0].status = { period: 2, displayClock: '3:00', type: { name: 'STATUS_IN_PROGRESS', state: 'in', completed: false } };
+  s.drives!.current = { ...s.drives!.previous![0], plays: s.drives!.previous![0].plays.slice(0, plays) };
+  s.drives!.previous = [];
+  s.winprobability = s.drives!.current.plays.map((p, i) => ({ playId: p.id, homeWinPercentage: 0.4 + (i % 4) / 10 }));
+  return real(s);
+};
+
+describe('the dots that pulse', () => {
+  it('start over when a play lands, and are still otherwise', async () => {
+    await open(live(12), 'story');
+    root.querySelector('details[id="story-drives"]')!.open = true;
+    fire(root.querySelector('details[id="story-drives"]')!, 'toggle');
+    await settle(50);
+    const dots = () => [root.querySelector('.wp-now')!, root.querySelector('.cap-live')!];
+    const first = dots();
+    expect(first[0].matches('.is-live')).toBe(true);
+    await settle(15_000); // the same plays again
+    expect(dots()[0]).toBe(first[0]);
+    expect(dots()[1]).toBe(first[1]);
+    answer = live(13);
+    await settle(15_000);
+    expect(dots()[0]).not.toBe(first[0]); // a new element, so its three pulses run again
+    expect(dots()[1]).not.toBe(first[1]);
+  });
+
+  it('never pulse on a final', async () => {
+    await open(real(madeUpSummary()), 'story');
+    expect(root.querySelector('.wp-now')?.matches('.is-live')).toBe(false);
+  });
+
+  it('no animation in the styles runs without an end', () => {
+    expect(STYLES).toContain('@keyframes ring');
+    expect(STYLES).not.toMatch(/animation[^;{}]*\binfinite\b/);
   });
 });
 

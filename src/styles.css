@@ -1087,14 +1087,15 @@ img { display: block; }
 /* the newest update couldn't be read: one amber line under the score bar, the pill's twin */
 .feed-note { margin: 12px 0 0; padding: 9px 12px 8px; font: 500 15px/1.3 var(--disp); letter-spacing: .06em; color: var(--warn); background: rgb(255 176 32 / .12); border-left: 3px solid var(--warn); }
 
-/* motion: exactly two things ----------------------------------------------------- */
+/* motion: exactly two things, and neither for long. The two dots pulse three times when a play lands and then rest: a
+   line's width and a shadow are repainted on every frame, which a phone pays for all game. ----------------------- */
 @keyframes newplay { from { background: rgb(var(--sheen) / .16); border-left-color: var(--tx); } to { background: transparent; } }
 @keyframes ring { 0% { stroke-width: 0; stroke-opacity: .55; } 100% { stroke-width: 12px; stroke-opacity: 0; } }
 @keyframes halo { 0% { box-shadow: 0 0 0 2px var(--hi), 0 0 0 2px var(--ta); } 100% { box-shadow: 0 0 0 2px var(--hi), 0 0 0 12px transparent; } }
-.wp-now { animation: ring 2.4s ease-out infinite; }
-.drive-cap.cap-live { animation: halo 2.4s ease-out infinite; }
+.wp-now.is-live { animation: ring 2.4s ease-out 3; }
+.drive-cap.cap-live { animation: halo 2.4s ease-out 3; }
 @media (prefers-reduced-motion: reduce) {
-  .wp-now, .drive-cap.cap-live, .play.is-new { animation: none; }
+  .wp-now.is-live, .drive-cap.cap-live, .play.is-new { animation: none; }
   .play.is-new { background: rgb(var(--sheen) / .08); }
   .chev { transition: none; }
 }

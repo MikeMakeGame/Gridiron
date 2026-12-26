@@ -76,7 +76,8 @@ function DriveRow({ g, d, open, onToggle, fresh }: { g: Game; d: Drive; open: bo
               <StoryIcon kind={mark} />
             </span>
           ) : (
-            <span class={`drive-cap cap-${d.cap}`} style={{ left: `${d.endPos}%` }} />
+            // A new cap for each new play, so the live one's pulse starts over.
+            <span key={d.plays[d.plays.length - 1]?.id} class={`drive-cap cap-${d.cap}`} style={{ left: `${d.endPos}%` }} />
           )}
         </span>
         <span class="drive-res">

@@ -47,6 +47,7 @@ export class El extends Target {
   clientWidth = 390;
   value: unknown = '';
   max: unknown = '';
+  open = false;
   // Preact asks an element which events it has, to spell their names.
   onclick = null;
   onkeydown = null;

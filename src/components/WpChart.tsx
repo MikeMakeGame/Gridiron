@@ -298,7 +298,8 @@ export function WpChart({
               {sel && <line class="wp-pick" x1={x(sel.gameSec)} x2={x(sel.gameSec)} y1={0} y2={H} />}
             </g>
             {/* Outside the clip, which would halve it at kickoff and at the final whistle. */}
-            {last && inWin(last.gameSec) && <circle class="wp-now" cx={x(last.gameSec)} cy={y(last.wpHome!)} r={4} />}
+            {/* A new dot for each new play, so its pulse starts over; a game that isn't on has a still one. */}
+            {last && inWin(last.gameSec) && <circle key={last.id} class={`wp-now${g.state === 'in' ? ' is-live' : ''}`} cx={x(last.gameSec)} cy={y(last.wpHome!)} r={4} />}
             <text class="wp-qlabel" {...midLabel()}>
               50%
             </text>
