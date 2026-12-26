@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { Game } from '../espn/model';
 import { periodLabel } from '../espn/model';
 import { useWidth } from '../hooks/usePoll';
-import { useCut } from '../hooks/useCut';
+import { openable, useCut } from '../hooks/useCut';
 import { shortPlay, teamVars } from '../format';
 import { railMarks, type Moment } from '../stats/moments';
 import { favourite, wpStory } from '../stats/wpstory';
@@ -358,12 +358,12 @@ function Picked({ when, text }: { when: string; text: string }) {
   const [ref, cut] = useCut<HTMLSpanElement>(`${open}${when}${text}`);
   const more = cut || open;
   return (
-    <button type="button" class={`wp-readout${more ? ' is-cut' : ''}${open ? ' is-open' : ''}`} aria-expanded={open} disabled={!more} onClick={() => setOpen(!open)}>
+    <div class={`wp-readout${more ? ' is-cut' : ''}${open ? ' is-open' : ''}`} {...openable(more, open, () => setOpen(!open))}>
       <span class="wp-picked" ref={ref}>
         <b>{when}</b> {text}
       </span>
       {more && <span class={`chev ${open ? 'is-up' : 'is-down'}`} aria-hidden="true" />}
-    </button>
+    </div>
   );
 }
 

@@ -3,6 +3,23 @@
 import type { RefObject } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
+/** What makes an element a button, for a text that has more to open; nothing for one shown whole, which stays plain text
+ *  to a screen reader. The element itself never changes, so its measured text is never replaced. */
+export function openable(more: boolean, open: boolean, toggle: () => void) {
+  if (!more) return {};
+  return {
+    role: 'button' as const,
+    tabIndex: 0,
+    'aria-expanded': open,
+    onClick: toggle,
+    onKeyDown: (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      toggle();
+    },
+  };
+}
+
 export function useCut<E extends HTMLElement>(text: unknown): [RefObject<E>, boolean] {
   const ref = useRef<E>(null);
   const [cut, setCut] = useState(false);

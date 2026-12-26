@@ -31,7 +31,7 @@ import type { EpTable } from '../stats/ep';
 import { agoText, fillClass, pct, shortPlay, signed, smallLogo, teamVars } from '../format';
 import { browserDeps, isShortScreen, pinFits, useHeight, useNow, useScreenHeight } from '../hooks/usePoll';
 import { useGameFeed } from '../hooks/useGameFeed';
-import { useCut } from '../hooks/useCut';
+import { openable, useCut } from '../hooks/useCut';
 import { Fresh } from './Fresh';
 import { Logo } from './Logo';
 import { teamTap } from './teamTap';
@@ -1069,15 +1069,16 @@ function Earlier({ d, shown }: { d: Drive | undefined; shown: string | null }) {
 function EarlierPlay({ p }: { p: Play }) {
   const [open, setOpen] = useState(false);
   const [ref, cut] = useCut<HTMLSpanElement>(`${open}${p.text}`);
+  const more = cut || open;
   return (
     <li>
-      <button type="button" class={open ? 'is-open' : ''} aria-expanded={open} disabled={!cut && !open} onClick={() => setOpen(!open)}>
+      <div class={`earlier-play${more ? ' is-cut' : ''}${open ? ' is-open' : ''}`} {...openable(more, open, () => setOpen(!open))}>
         <b>{p.ddText}</b>
         <span ref={ref}>{shortPlay(p.text)}</span>
         {/* The line may be cut before it gets to the yards; a play a flag wiped out gained none. */}
         {!p.noPlay && <em>{signed(p.yards, 0)}</em>}
-        <i class={cut || open ? `chev ${open ? 'is-up' : 'is-down'}` : 'chev-room'} aria-hidden="true" />
-      </button>
+        <i class={more ? `chev ${open ? 'is-up' : 'is-down'}` : 'chev-room'} aria-hidden="true" />
+      </div>
     </li>
   );
 }
