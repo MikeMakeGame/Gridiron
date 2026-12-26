@@ -13,7 +13,7 @@ import { mergeAhead, type AheadSeen } from '../espn/ahead';
 import { DELAYED_MS, kickoffWait, KICKOFF_WINDOW_MS, PRE_MAX_WAIT_MS } from '../espn/cadence';
 import { DATA_SAVER_FACTOR } from '../hooks/poller';
 import { nextCheckText } from '../fresh';
-import { biggestPlays, possessionsLeft } from '../stats/live';
+import { biggestPlays, possessionsLeft, teamNumbers, type TeamNumbers } from '../stats/live';
 import { bigPlayIds, dividers, groupCounts, moments, storyRows, visibleMoments, type Moment, type StoryRow } from '../stats/moments';
 import { useStoryFilters } from '../hooks/useStoryFilters';
 import { useReactions } from '../hooks/useReactions';
@@ -27,7 +27,7 @@ import { Standouts } from './Standouts';
 import { Fold } from './Fold';
 import { compareRows, edge, type CompareRow } from '../stats/teamstats';
 import type { EpTable } from '../stats/ep';
-import { agoText, fillClass, smallLogo, teamVars } from '../format';
+import { agoText, fillClass, pct, shortPlay, smallLogo, teamVars } from '../format';
 import { browserDeps, isShortScreen, pinFits, useHeight, useNow, useScreenHeight } from '../hooks/usePoll';
 import { useGameFeed } from '../hooks/useGameFeed';
 import { Fresh } from './Fresh';
@@ -45,7 +45,7 @@ import { drawable, Field, type Spot } from './Field';
 import { LineScore } from './LineScore';
 import { Preview } from './Preview';
 import { wpStory } from '../stats/wpstory';
-import { Compare, TeamStats, type AvgCtx } from './TeamStats';
+import { Compare, TeamStats, type AvgCtx, type Line } from './TeamStats';
 import { ClipThumb, KeyPlays, StoryFilters } from './KeyPlays';
 import { Icon, type IconName } from './Icons';
 import { Footer } from './Scoreboard';
@@ -513,7 +513,9 @@ export function GamePage({ id }: { id: string }) {
                           Last play<span class="lp-age"> · just in, details to follow</span>
                         </div>
                         {/* No swing badge here: the summary may be several plays behind, so a difference would span them all. */}
-                        <div class="lp-text">{ahead.text}</div>
+                        <div class="lp-text" title={ahead.text}>
+                          {shortPlay(ahead.text)}
+                        </div>
                       </div>
                     ) : headline && (
                       <div class="lastplay">
@@ -521,7 +523,9 @@ export function GamePage({ id }: { id: string }) {
                           {pivot ? `Play of the game · ${periodLabel(pivot.period)} ${pivot.clock}` : live ? 'Last play' : 'Final play'}
                           {live && replay == null && headline.wallclock && <PlayAge at={headline.wallclock} />}
                         </div>
-                        <div class="lp-text">{headline.text}</div>
+                        <div class="lp-text" title={headline.text}>
+                          {shortPlay(headline.text)}
+                        </div>
                         {/* One badge on the surface: who the play swung toward. Its EPA is in Story, under Drives. */}
                         <div class="play-badges">
                           <WpDelta g={g} p={headline} />
@@ -814,18 +818,34 @@ function turnoverCounts(g: Game): { away: number; home: number } {
 // under each score.)
 const GLANCE = ['totalYards', 'possessionTime'];
 
+// A replay's box score is the final one, so there the rows are counted from the plays it has reached.
+const REPLAY_GLANCE: { label: string; val: (n: TeamNumbers) => number; show: (v: number) => string }[] = [
+  { label: 'Success rate', val: (n) => n.successRate ?? 0, show: (v) => pct(v) },
+  { label: 'Explosive plays', val: (n) => n.explosives, show: String },
+];
+
+function glanceLines(g: Game): Line[] {
+  if (g.truncated) {
+    const a = teamNumbers(g, g.away);
+    const h = teamNumbers(g, g.home);
+    if (!a.plays || !h.plays) return [];
+    return REPLAY_GLANCE.map(({ label, val, show }) => {
+      const [av, hv] = [val(a), val(h)];
+      return { key: label, label, away: show(av), home: show(hv), av, hv, win: av === hv ? null : av > hv ? 'a' : 'h', bar: true };
+    });
+  }
+  const rows = compareRows(g);
+  return GLANCE.map((k) => rows.find((r) => r.key === k))
+    .filter((r): r is CompareRow => !!r)
+    .map((r) => ({ key: r.key, label: r.label, away: r.away, home: r.home, av: r.av, hv: r.hv, win: edge(r), icon: r.icon, bar: true }));
+}
+
 function Glance({ g, onMore }: { g: Game; onMore: () => void }) {
-  if (g.truncated) return null; // a replay's box score is the final one
-  const rows = compareRows(g).filter((r) => GLANCE.includes(r.key));
-  if (!rows.length) return null;
+  const lines = glanceLines(g);
+  if (!lines.length) return null;
   return (
     <div class="glance">
-      <Compare
-        g={g}
-        lines={GLANCE.map((k) => rows.find((r) => r.key === k))
-          .filter((r): r is CompareRow => !!r)
-          .map((r) => ({ key: r.key, label: r.label, away: r.away, home: r.home, av: r.av, hv: r.hv, win: edge(r), icon: r.icon, bar: true }))}
-      />
+      <Compare g={g} lines={lines} />
       <button class="jump-row is-small" onClick={onMore}>
         <span class="sec-label">All team stats</span>
         <span class="chev" aria-hidden="true" />
