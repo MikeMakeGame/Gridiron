@@ -587,7 +587,8 @@ export function GamePage({ id }: { id: string }) {
                           total={events.length}
                           clips={clips.byPlay}
                           selected={selected}
-                          drawn={drawn}
+                          // The reaction player leaves no room for the picture; it comes back when the player closes.
+                          drawn={react ? null : drawn}
                           onSelect={pick}
                           reactIds={reactIds}
                           renderReact={(p) => <ReactButtons play={p} r={reactions} onGo={(v) => openReaction(p.id, v)} />}
