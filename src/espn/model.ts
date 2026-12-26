@@ -32,7 +32,11 @@ export interface Play {
   period: number;
   clock: string;
   gameSec: number;
+  /** What ESPN says happened. A call overturned on review reads as it was ruled (`ruledText`). */
   text: string;
+  /** ESPN's whole row, an overturned first telling included. Only injuries are read from it: a player hurt on a play
+   *  that review took back is still hurt. */
+  fullText: string;
   typeText: string;
   kind: PlayKind;
   offenseId: string; // team with the ball at the snap
@@ -165,14 +169,23 @@ export function teamFromCode(g: Pick<Game, 'home' | 'away'>, code: string): Team
   return null;
 }
 
-/** A play as it stood. After an overturned call ESPN keeps the first telling and adds the one that replaced it. */
-export function asRuled(text: string): string {
-  return text.split(/\bREVERSED\.\s*/).filter((t) => t.trim()).pop() ?? text;
+/**
+ * A play's text as it was ruled. For a call overturned on review ESPN keeps the overturned telling first, then
+ * "... and the play was REVERSED.", then the play as ruled; a reader of the whole row would count the fumble or the
+ * interception that review took away. Only the ruling is kept, with a note that a review changed it. A row with no
+ * ruling after the word stays as it is.
+ */
+export function ruledText(text: string): string {
+  const mark = 'REVERSED.';
+  const at = text.lastIndexOf(mark);
+  if (at < 0) return text;
+  const ruling = text.slice(at + mark.length).trim();
+  return ruling ? `${ruling} (Reversed on review.)` : text;
 }
 
 /** The team that came up with the ball last, when a play's text says one did ("RECOVERED by HST-T.Smith"). */
 export function lastRecovery(g: Pick<Game, 'home' | 'away'>, text: string): string | null {
-  const code = [...asRuled(text).matchAll(/\brecovered by ([A-Z]{2,3})-/gi)].pop()?.[1];
+  const code = [...text.matchAll(/\brecovered by ([A-Z]{2,3})-/gi)].pop()?.[1];
   return code ? teamFromCode(g, code)?.id ?? null : null;
 }
 
@@ -415,13 +428,15 @@ export function buildGame(s: EspnSummary, opts: BuildOptions = {}): Game {
       scoreBefore,
     };
 
-    for (const p of rd.plays ?? []) {
+    for (const row of rd.plays ?? []) {
       if (plays.length >= limit) break;
-      if (ADMIN.test(p.type?.text ?? '')) {
-        const bk = breakKind(p.type?.text ?? '');
-        if (bk) breaks.push({ kind: bk, period: p.period.number, gameSec: gameSeconds(p.period.number, p.clock.displayValue, otLen), afterIdx: plays.length - 1 });
+      if (ADMIN.test(row.type?.text ?? '')) {
+        const bk = breakKind(row.type?.text ?? '');
+        if (bk) breaks.push({ kind: bk, period: row.period.number, gameSec: gameSeconds(row.period.number, row.clock.displayValue, otLen), afterIdx: plays.length - 1 });
         continue;
       }
+      // Everything below reads the play as ruled.
+      const p = { ...row, text: ruledText(row.text) };
       const kind = classify(p);
       const offenseId = p.start.team?.id ?? teamId;
       const defenseId = otherOf(offenseId);
@@ -463,7 +478,7 @@ export function buildGame(s: EspnSummary, opts: BuildOptions = {}): Game {
       const fumbledBack =
         !noPlay &&
         (/^fumble recovery \(opponent\)$/i.test(p.type?.text ?? '') ||
-          (kind === 'kick' && /\b(FUMBLES|MUFFS)\b/.test(asRuled(p.text)) && lastRecovery({ home, away }, p.text) === offenseId));
+          (kind === 'kick' && /\b(FUMBLES|MUFFS)\b/.test(p.text) && lastRecovery({ home, away }, p.text) === offenseId));
       const turnover = !!p.isTurnover || fumbledBack || (scrimmage && down !== 4 && endTeamId !== offenseId && offPts <= 0);
       const td = scrimmage && offPts >= 6;
       const wp = wpById.get(p.id) ?? null;
@@ -479,6 +494,7 @@ export function buildGame(s: EspnSummary, opts: BuildOptions = {}): Game {
         clock: p.clock.displayValue,
         gameSec: gameSeconds(p.period.number, p.clock.displayValue, otLen),
         text: p.text,
+        fullText: row.text,
         typeText: p.type?.text ?? '',
         kind,
         offenseId,

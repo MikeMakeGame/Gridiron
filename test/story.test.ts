@@ -327,7 +327,7 @@ describe.skipIf(cached.length === 0)(`every cached game (${cached.length})`, () 
       const ms = moments(g);
       const scored = new Set(ms.filter((m) => m.kind === 'td' || m.kind === 'fg' || m.kind === 'safety').map((m) => m.play.id));
       for (const sp of (s as { scoringPlays?: { id: string }[] }).scoringPlays ?? []) expect(scored.has(sp.id), `${file} ${sp.id}`).toBe(true);
-      const hurt = g.plays.reduce((n, p) => n + (p.text.match(/was injured during the play/g)?.length ?? 0), 0);
+      const hurt = g.plays.reduce((n, p) => n + (p.fullText.match(/was injured during the play/g)?.length ?? 0), 0);
       expect(ms.filter((m) => m.kind === 'injury').length, file).toBe(hurt);
     }
     expect(warn.mock.calls.filter((c) => String(c[0]).includes('play text names team'))).toEqual([]);
@@ -339,7 +339,7 @@ describe.skipIf(cached.length === 0)(`every cached game (${cached.length})`, () 
       const g = buildGame(s);
       for (const m of moments(g)) {
         if (m.kind !== 'fumble' && m.kind !== 'muff') continue;
-        const by = m.play.text.split('REVERSED.').pop()!.match(/recovered by ([A-Z]{2,3})-(?!.*recovered by)/is)?.[1];
+        const by = m.play.text.match(/recovered by ([A-Z]{2,3})-(?!.*recovered by)/is)?.[1];
         if (by) expect(teamFromCode(g, by)!.id, `${file} ${m.play.text}`).not.toBe(m.aboutId);
       }
     }

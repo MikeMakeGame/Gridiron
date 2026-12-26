@@ -2,7 +2,7 @@
 // anything that swung win probability by 10 points or more. Each event belongs to one or more filter groups; the
 // Story tab shows the groups the viewer has switched on, in the list and on the chart's marker rail.
 import type { Game, GameBreak, Play } from '../espn/model';
-import { asRuled, lastRecovery, periodLabel, teamFromCode } from '../espn/model';
+import { lastRecovery, periodLabel, teamFromCode } from '../espn/model';
 import { BIG_MOMENT_GROUPS } from '../tuning';
 
 export type MomentKind =
@@ -105,7 +105,7 @@ export interface Moment {
   groups: MomentGroup[];
 }
 
-const intercepted = (p: Play) => /intercept/i.test(asRuled(p.text));
+const intercepted = (p: Play) => /intercept/i.test(p.text);
 
 /** The team that gave the ball away on a turnover: whoever threw an interception (even one fumbled straight back), else
  *  the side that didn't recover last. Where the text names no recovery, a snap's ball was the offense's to lose, and a
@@ -208,7 +208,7 @@ export function bigFlag(g: Pick<Game, 'home' | 'away'>, p: Play): (Flag & { team
   return best;
 }
 
-const isSack = (p: Play) => p.kind === 'pass' && !p.noPlay && (/^sack/i.test(p.typeText) || /\bsacked\b/i.test(asRuled(p.text)));
+const isSack = (p: Play) => p.kind === 'pass' && !p.noPlay && (/^sack/i.test(p.typeText) || /\bsacked\b/i.test(p.text));
 
 /** `clipIds`: plays with a highlight clip, which earn a marker even when nothing else about them does. */
 export function moments(g: Game, clipIds?: Set<string>): Moment[] {
@@ -305,7 +305,7 @@ export function moments(g: Game, clipIds?: Set<string>): Moment[] {
       add('xp-miss', scorer ? other(scorer) : p.defenseId, blocked ? 'Blocked extra point' : 'Missed extra point');
     }
     if (flag && kind !== 'penalty') add('penalty', other(flag.teamId), flag.name, flagDetail(g, flag));
-    for (const inj of injuriesIn(p.text)) {
+    for (const inj of injuriesIn(p.fullText)) {
       const t = teamFromCode(g, inj.code);
       if (!t) continue;
       add('injury', t.id, 'Injury', `${inj.name} · ${returnNote(g, p, inj)}`);
@@ -329,9 +329,9 @@ export function moments(g: Game, clipIds?: Set<string>): Moment[] {
 function returnNote(g: Game, p: Play, inj: Injury): string {
   for (const q of g.plays) {
     if (q.idx <= p.idx) continue;
-    if (returnsIn(q.text).some((r) => r.code === inj.code && r.name === inj.name)) return `back ${periodLabel(q.period)} ${q.clock}`;
+    if (returnsIn(q.fullText).some((r) => r.code === inj.code && r.name === inj.name)) return `back ${periodLabel(q.period)} ${q.clock}`;
     // Hurt again later: the first return note belongs to this injury only up to then.
-    if (injuriesIn(q.text).some((r) => r.code === inj.code && r.name === inj.name)) break;
+    if (injuriesIn(q.fullText).some((r) => r.code === inj.code && r.name === inj.name)) break;
   }
   return g.state === 'post' && !g.truncated ? 'did not return' : 'not back yet';
 }

@@ -309,6 +309,22 @@ const cached = Object.entries(CACHE).filter(([, s]) => s.header?.competitions?.[
 /** The shares below are over many games; on a handful, one lateral is enough to miss them. */
 const ENOUGH = 20;
 describe.skipIf(cached.length < ENOUGH)(`the ledger on every cached game (${cached.length})`, () => {
+  it('gives each side as many interceptions thrown as the box score, overturned ones left out', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const off: string[] = [];
+    for (const [file, s] of cached) {
+      const g = buildGame(s);
+      const lines = playerLines(g);
+      for (const t of [g.away, g.home]) {
+        const box = Number(g.box?.teams?.find((b) => b.team.id === t.id)?.statistics.find((x) => x.name === 'interceptions')?.displayValue);
+        const n = lines.reduce((sum, l) => sum + (l.teamId === t.id ? l.ints : 0), 0);
+        if (Number.isFinite(box) && n !== box) off.push(`${file} ${t.abbr}: ${n}, box ${box}`);
+      }
+    }
+    vi.restoreAllMocks();
+    expect(off.length, off.join('\n')).toBeLessThanOrEqual(Math.ceil(cached.length * 0.02));
+  });
+
   it('matches the box score on sacks, interceptions, kicks, catches and carries', () => {
     const rate: Record<string, [number, number]> = {};
     const tick = (k: string, ok: boolean) => {

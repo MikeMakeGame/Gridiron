@@ -3,7 +3,7 @@
 // and play ids match across the two feeds. A snap the summary never posts (a reversed play) stops showing 90 s after
 // it was first seen. Scores and kickoffs count too (the down is unset right after them). Pure, so it is tested
 // without a page (test/glue.test.ts).
-import type { Game } from './model';
+import { ruledText, type Game } from './model';
 import type { EspnEvent } from './types';
 
 /** How long a scoreboard snap the summary never posts keeps showing. */
@@ -56,7 +56,7 @@ export function mergeAhead(
   return {
     seen: first,
     ahead: {
-      text: lp.text ?? '',
+      text: ruledText(lp.text ?? ''),
       situation: hasSnap ? [sit.shortDownDistanceText, sit.possessionText].filter(Boolean).join(' · ') : '',
       redZone: hasSnap && !!sit.isRedZone,
       possession: sit.possession ?? null,
