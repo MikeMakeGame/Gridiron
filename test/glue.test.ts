@@ -31,7 +31,7 @@ const play = (id: string, text: string): EspnPlay => ({
   end: { team: { id: 'h' }, down: 2, distance: 5, yardsToEndzone: 70 },
 });
 
-/** A live game whose drive holds these plays. `broken` leaves the drive without its start, which breaks the model. */
+/** A live game whose drive holds these plays. `broken` takes every play's text, which breaks the model. */
 function liveSummary(plays: EspnPlay[], broken = false): EspnSummary {
   const team = (id: string, abbr: string, color: string) => ({ id, abbreviation: abbr, displayName: abbr, color, alternateColor: 'ffffff' });
   return {
@@ -49,7 +49,11 @@ function liveSummary(plays: EspnPlay[], broken = false): EspnSummary {
         },
       ],
     },
-    drives: { previous: [{ id: 'd1', team: { id: 'h', abbreviation: 'HOM' }, ...(broken ? {} : { start: { period: { number: 1 }, yardLine: 25 } }), plays } as never] },
+    drives: {
+      previous: [
+        { id: 'd1', team: { id: 'h', abbreviation: 'HOM' }, start: { period: { number: 1 }, yardLine: 25 }, plays: broken ? plays.map((p) => ({ ...p, text: undefined as unknown as string })) : plays },
+      ],
+    },
   };
 }
 
@@ -198,14 +202,17 @@ describe('a replay cut that breaks the model', () => {
     expect(r.problem).toMatch(/no text/);
   });
 
-  it('on a real game: a cut past a broken row holds before it', () => {
+  it('on a game with one broken row: the replay steps over it, and is as long as the plays that read', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     const rows = [play('p1', 'a'), play('p2', 'b'), { ...play('p3', 'c'), text: undefined as unknown as string }, play('p4', 'd')];
     const s = liveSummary(rows);
-    const first = replayAt(2, (k) => buildGame(s, { upto: k }), null, () => {});
-    expect(first.problem).toBeNull();
-    const stuck = replayAt(3, (k) => buildGame(s, { upto: k }), first.game ? { upto: 2, game: first.game } : null, () => {});
-    expect(stuck.problem).not.toBeNull();
-    expect(stuck.game?.plays.map((p) => p.id)).toEqual(['p1', 'p2']);
+    expect(buildGame(s).plays).toHaveLength(3);
+    const cut = replayAt(2, (k) => buildGame(s, { upto: k }), null, () => {});
+    expect([cut.problem, cut.game?.truncated]).toEqual([null, true]);
+    const end = replayAt(3, (k) => buildGame(s, { upto: k }), null, () => {});
+    expect([end.problem, end.game?.truncated]).toEqual([null, false]);
+    expect(end.game?.plays.map((p) => p.id)).toEqual(['p1', 'p2', 'p4']);
+    vi.restoreAllMocks();
   });
 });
 

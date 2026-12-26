@@ -2,6 +2,7 @@
 // only its time.
 import { describe, expect, it, vi } from 'vitest';
 import { byDay, GameCard } from '../src/components/Scoreboard';
+import { checkScoreboard } from '../src/espn/api';
 import { dayTitle, kickoffClock, kickoffText } from '../src/format';
 import type { EspnCompetition, EspnEvent } from '../src/espn/types';
 
@@ -37,6 +38,36 @@ const texts = (n: unknown): string[] => {
   if (Array.isArray(n)) return n.flatMap(texts);
   return texts((n as { props?: { children?: unknown } } | null)?.props?.children ?? []);
 };
+
+describe('one odd game in the week', () => {
+  const week = [event('ok', at(27, 10)), event('odd', at(27, 13))];
+  const odd = (change: (e: EspnEvent) => void) => {
+    const events = structuredClone(week);
+    change(events[1]);
+    return { week: { number: 16 }, events };
+  };
+  const side = (e: EspnEvent) => e.competitions[0].competitors[0] as Partial<EspnCompetition['competitors'][0]>;
+
+  it.each<[string, (e: EspnEvent) => void]>([
+    ['one side only', (e) => e.competitions[0].competitors.pop()],
+    ['no status', (e) => delete (e as Partial<EspnEvent>).status],
+    ['a side that is neither home nor away', (e) => delete side(e).homeAway],
+    ['a side with no team', (e) => delete side(e).team],
+  ])('%s: it is left out, and every game kept makes a tile', (_, change) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const sb = checkScoreboard(odd(change));
+    expect([sb.week?.number, sb.events.map((e) => e.id)]).toEqual([16, ['ok']]);
+    for (const e of sb.events) expect(() => GameCard({ e })).not.toThrow();
+    warn.mockRestore();
+  });
+
+  it('a week with no games is a week; one where no game reads is an error', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(checkScoreboard({ events: [] }).events).toEqual([]);
+    expect(() => checkScoreboard({ events: [{ id: '1' }] })).toThrow("ESPN sent a scoreboard we can't read");
+    warn.mockRestore();
+  });
+});
 
 describe('the week by day', () => {
   it('names today and tomorrow, and every other day by its weekday', () => {

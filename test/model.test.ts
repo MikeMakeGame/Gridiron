@@ -1,5 +1,5 @@
 // buildGame on hand-made plays shaped like ESPN's (names invented): the plays that are easy to count wrong.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildGame, ruledText } from '../src/espn/model';
 import { teamNumbers } from '../src/stats/live';
 import { moments } from '../src/stats/moments';
@@ -333,6 +333,36 @@ describe('buildGame play classification', () => {
     expect(ruledText(bare)).toBe(bare);
     // Two reviews on one row: the last ruling stands.
     expect(ruledText('A. The play was REVERSED. B. The play was REVERSED. C.')).toBe('C. (Reversed on review.)');
+  });
+
+  describe('one odd row', () => {
+    const run = (yards: number) => play({ type: 'Rush', text: `R.Back up the middle for ${yards} yards (L.Backer).`, off: HOME, down: 1, dist: 10, ytg: 60, yards });
+
+    it.each(['text', 'clock', 'period', 'start', 'end', 'id'] as const)('without its %s is left out, logged once, and the rest of the game reads', (gap) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const s = summary([run(3), { ...run(4), [gap]: undefined }, run(5)]);
+      buildGame(s, { ep: EP });
+      const g = buildGame(s, { ep: EP }); // the next update still has it
+      expect(g.plays.map((p) => p.yards)).toEqual([3, 5]);
+      expect(warn.mock.calls.filter((c) => String(c[0]).includes(`without its ${gap}`))).toHaveLength(1);
+      warn.mockRestore();
+    });
+
+    it('a drive that lost its team or its start takes them from its plays', () => {
+      for (const gap of ['team', 'start'] as const) {
+        const s = summary([run(3), run(5)]);
+        s.drives!.previous![0] = { ...s.drives!.previous![0], [gap]: undefined } as never;
+        const [d] = buildGame(s, { ep: EP }).drives;
+        expect([d.abbr, d.period, d.plays.length]).toEqual(['HOM', 2, 2]);
+      }
+    });
+
+    it('is still an error when nothing at all reads, so the last good game stays up', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      expect(() => buildGame(summary([{ ...run(3), text: undefined as never }]))).toThrow(/none of the game's plays read/);
+      expect(buildGame(summary([])).plays).toEqual([]); // before the first play there is nothing to read
+      warn.mockRestore();
+    });
   });
 
   it('ignores a score that jumps ahead for one row and drops back, so the real score after it still counts', () => {

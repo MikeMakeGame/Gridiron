@@ -1,5 +1,6 @@
 // Reading each new game summary into the model, and what the freshness pill may claim from it. A summary that passes
-// the shape check (./api `checkSummary`) can still break the model (a play row with no text, a drive with no start).
+// the shape check (./api `checkSummary`) can still break the model (a side with no team, plays none of which read; one
+// odd play row is left out, ./model `readableDrives`).
 // The game on screen then stays the last one the model accepted, and the pill's age counts from THAT summary, not
 // from the latest fetch: a fetch that couldn't be read is not fresh data. Pure, so it is tested without a page.
 import type { EspnSummary } from './types';

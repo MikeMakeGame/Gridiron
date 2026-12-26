@@ -1,6 +1,6 @@
 // Every network read in one place. Live mode reads ESPN directly (CORS is open);
 // snapshot mode (the offline build) reads JSON bundled next to the page.
-import type { EspnScoreboard, EspnSummary } from './types';
+import type { EspnEvent, EspnScoreboard, EspnSummary } from './types';
 import type { EpTable } from '../stats/ep';
 import { baselinesProblem, type Baselines } from '../stats/baselines';
 import { RetryAfterError, retryAfterMs, SLOW_DOWN_MS } from '../hooks/poller';
@@ -56,15 +56,28 @@ export function checkSummary(s: unknown): EspnSummary {
   return s as EspnSummary;
 }
 
+const loggedEvents = new Set<string>();
+
+/** What a tile needs: an id, a state, and a home and an away side that each name a team. */
+function readableEvent(e: EspnEvent | null | undefined): boolean {
+  const c = e?.competitions?.[0];
+  if (!e?.id || !e.status?.type?.state || !Array.isArray(c?.competitors) || c.competitors.length !== 2) return false;
+  return ['home', 'away'].every((side) => c.competitors.some((x) => x?.homeAway === side && x.team?.abbreviation));
+}
+
+/** One game that can't be read is left out (logged once) and the week stays; a week where none reads is an error. */
 export function checkScoreboard(s: unknown): EspnScoreboard {
   const ev = (s as EspnScoreboard)?.events;
   if (!Array.isArray(ev)) throw new Error("ESPN sent a scoreboard we can't read");
-  for (const e of ev) {
-    const c = e?.competitions?.[0];
-    if (!e?.id || !e.status?.type?.state || !c || !Array.isArray(c.competitors) || c.competitors.length !== 2)
-      throw new Error("ESPN sent a scoreboard we can't read");
-  }
-  return s as EspnScoreboard;
+  const events = ev.filter((e) => {
+    if (readableEvent(e)) return true;
+    const id = String(e?.id);
+    if (!loggedEvents.has(id)) console.warn(`Gridiron: ESPN sent a game the scoreboard can't read (id ${id}); it is left out and the rest of the week shows`);
+    loggedEvents.add(id);
+    return false;
+  });
+  if (ev.length && !events.length) throw new Error("ESPN sent a scoreboard we can't read");
+  return { ...(s as EspnScoreboard), events };
 }
 
 export async function getOptional<T>(url: string): Promise<T | null> {

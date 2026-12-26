@@ -357,6 +357,51 @@ function shortResult(d: EspnDrive): string {
   return map[r] ?? (r.length > 6 ? (d.shortDisplayResult ?? r).toUpperCase().slice(0, 6) : r);
 }
 
+const loggedRows = new Set<string>();
+function rowSkipped(what: string, id: unknown): void {
+  if (loggedRows.has(what)) return;
+  loggedRows.add(what);
+  console.warn(`Gridiron: ESPN sent ${what} (id ${JSON.stringify(id ?? null)}); it is left out and the rest of the game shows`);
+}
+
+/** What a play row lacks that the model can't do without, or null when it reads. A break in play needs only its time. */
+function rowGap(p: EspnPlay | null | undefined): string | null {
+  if (typeof p?.period?.number !== 'number') return 'period';
+  if (typeof p.clock?.displayValue !== 'string') return 'clock';
+  if (ADMIN.test(p.type?.text ?? '')) return null;
+  if (!p.id) return 'id';
+  if (typeof p.text !== 'string') return 'text';
+  return !p.start ? 'start' : !p.end ? 'end' : null;
+}
+
+/** ESPN's drives with only what reads: a row or a drive with a gap in it is left out and logged once per kind, so one
+ *  odd row never freezes a live game. A drive that lost its team or its start takes them from its first play. Throws
+ *  when ESPN sent plays and none of them read. */
+function readableDrives<D extends EspnDrive>(drives: D[]): D[] {
+  let sent = 0;
+  let kept = 0;
+  const out: D[] = [];
+  for (const d of drives) {
+    const plays = (d.plays ?? []).filter((p) => {
+      const gap = rowGap(p);
+      if (gap) rowSkipped(`a play without its ${gap}`, p?.id);
+      return !gap;
+    });
+    sent += d.plays?.length ?? 0;
+    const first = plays.find((p) => p.start?.team?.id);
+    const team = d.team ?? (first && { id: first.start.team!.id, abbreviation: '' });
+    const start = d.start?.period ? d.start : plays[0] && { ...d.start, period: plays[0].period, clock: plays[0].clock };
+    if (!team || !start) {
+      rowSkipped(`a drive without its ${team ? 'start' : 'team'}`, d.id);
+      continue;
+    }
+    kept += plays.length;
+    out.push({ ...d, team, start, plays });
+  }
+  if (sent && !kept) throw new Error("none of the game's plays read");
+  return out;
+}
+
 export interface BuildOptions {
   upto?: number; // replay: keep only the first N plays
   ep?: EpTable | null;
@@ -381,11 +426,13 @@ export function buildGame(s: EspnSummary, opts: BuildOptions = {}): Game {
 
   // The in-progress drive is the freshest copy; if ESPN also lists it under previous, the current one wins.
   const cur = s.drives?.current;
-  const rawDrives: (EspnDrive & { live?: boolean })[] = (s.drives?.previous ?? []).filter((d) => d.id !== cur?.id);
+  const sentDrives: (EspnDrive & { live?: boolean })[] = (s.drives?.previous ?? []).filter((d) => d.id !== cur?.id);
   // At halftime ESPN can still list the half's last drive as current; it isn't happening now, so it isn't live.
   const driving = comp.status.type.state === 'in' && comp.status.type.name !== 'STATUS_HALFTIME';
-  if (cur && driving) rawDrives.push({ ...cur, live: true });
-  else if (cur) rawDrives.push(cur);
+  if (cur && driving) sentDrives.push({ ...cur, live: true });
+  else if (cur) sentDrives.push(cur);
+  // Everything below, a replay's count of plays included, works from the rows that read.
+  const rawDrives = readableDrives(sentDrives);
 
   const plays: Play[] = [];
   const drives: Drive[] = [];
