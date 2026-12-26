@@ -1,16 +1,25 @@
 import type { TeamInfo } from './espn/model';
-import { shownColor as shown, type LineLift, type TeamFill } from './espn/colors';
+import { lineChroma, shownColor as shown, type LineLift, type Look, type TeamFill } from './espn/colors';
 
 export const pct = (x: number | null | undefined, digits = 0) => (x == null ? '–' : `${(x * 100).toFixed(digits)}%`);
 export const num = (x: number | null | undefined, digits = 1) => (x == null ? '–' : x.toFixed(digits));
 export const signed = (x: number | null | undefined, digits = 2) =>
   x == null ? '–' : `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x).toFixed(digits)}`;
 
+/** Every mark on a chart asks for its team's variables on every drag, so each colour's chroma is worked out once. */
+const chromas = new Map<string, number | null>();
+function chromaOf(hex: string, look: Look, l: number | undefined): number | null {
+  const k = `${hex}:${look}:${l ?? ''}`;
+  if (!chromas.has(k)) chromas.set(k, lineChroma(hex, look, l));
+  return chromas.get(k)!;
+}
+
 /**
  * A team's colours as CSS custom properties: `--tc` / `--tc2` for accents (lifted per look in styles.css); when its
- * lines would read as the other team's, `--ta-ln` / `--ta-ld` (the lightness its lines take on night and day); and,
- * when ESPN gave the team a colour, its fill: `--fill`, `--on-fill` (text, picked by contrast) and `--fill2` (the
- * stripe). Every colour decision is in ./espn/colors (`pairHome`).
+ * lines would read as the other team's, `--ta-ln` / `--ta-ld` (the lightness its lines take on night and day); when
+ * the lift would show them in another hue, `--ta-cn` / `--ta-cd` (the chroma they take instead); and, when ESPN gave
+ * the team a colour, its fill: `--fill`, `--on-fill` (text, picked by contrast) and `--fill2` (the stripe). Every
+ * colour decision is in ./espn/colors (`pairHome`, `lineChroma`).
  */
 export function teamVars(t: Pick<TeamInfo, 'color' | 'color2'> & { fill?: TeamFill | null; lift?: LineLift | null }): Record<string, string> {
   const v: Record<string, string> = { '--tc': shown(t), '--tc2': t.color2 };
@@ -18,6 +27,10 @@ export function teamVars(t: Pick<TeamInfo, 'color' | 'color2'> & { fill?: TeamFi
     v['--ta-ln'] = t.lift.night.toFixed(3);
     v['--ta-ld'] = t.lift.day.toFixed(3);
   }
+  const night = chromaOf(shown(t), 'night', t.lift?.night);
+  const day = chromaOf(shown(t), 'day', t.lift?.day);
+  if (night != null) v['--ta-cn'] = night.toFixed(3);
+  if (day != null) v['--ta-cd'] = day.toFixed(3);
   if (t.fill) {
     v['--fill'] = t.fill.bg;
     v['--on-fill'] = t.fill.fg;

@@ -60,9 +60,15 @@ export function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-export function oklab(hex: string): [number, number, number] {
+type Triple = [number, number, number];
+
+export function oklab(hex: string): Triple {
   const c = rgbOf(hex) ?? [0, 0, 0];
-  const [r, g, b] = c.map(lin);
+  return labOf(c.map(lin) as Triple);
+}
+
+/** OKLab from linear light, channels 0 to 1. */
+function labOf([r, g, b]: Triple): Triple {
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
   const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
@@ -70,6 +76,18 @@ export function oklab(hex: string): [number, number, number] {
     0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
     1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
     0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+
+/** Linear light from OKLab, the way back. A channel outside 0..1 is a colour the screen can't show. */
+function lightOf([L, a, b]: Triple): Triple {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
   ];
 }
 
@@ -126,16 +144,44 @@ export interface LineLift {
   day: number;
 }
 
-function lineLab(hex: string, look: Look, l?: number): [number, number, number] {
-  const [L, a, b] = oklab(hex);
-  const C = Math.hypot(a, b) * LINE[look].c;
+/** The lightness a colour's lines take on a look (before any lift). */
+export const lineLightness = (hex: string, look: Look): number => {
+  const [L] = oklab(hex);
+  return look === 'night' ? Math.max(L, LINE.night.l) : Math.min(L, LINE.day.l);
+};
+
+/** A boosted colour the screen can't show is clipped channel by channel, which bends its hue: Cincinnati's orange came
+ *  out pure red beside its own orange tile. Past this many degrees it reads as another colour. */
+export const HUE_DRIFT_MAX = 5;
+
+const polar = (l: number, c: number, h: number): Triple => [l, c * Math.cos(h), c * Math.sin(h)];
+
+/**
+ * The chroma a colour's lines take on a look when the look's own boost would show as another hue: the most the screen
+ * holds at that lightness and hue. null when the boost is fine, and styles.css applies it.
+ */
+export function lineChroma(hex: string, look: Look, l = lineLightness(hex, look)): number | null {
+  const [, a, b] = oklab(hex);
+  const c = Math.hypot(a, b) * LINE[look].c;
   const h = Math.atan2(b, a);
-  const L2 = l ?? (look === 'night' ? Math.max(L, LINE.night.l) : Math.min(L, LINE.day.l));
-  return [L2, C * Math.cos(h), C * Math.sin(h)];
+  if (c < 0.02) return null; // a grey has no hue to bend
+  const shown = labOf(lightOf(polar(l, c, h)).map((v) => Math.min(1, Math.max(0, v))) as Triple);
+  const bend = Math.abs(((Math.atan2(shown[2], shown[1]) - h + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
+  if (bend <= (HUE_DRIFT_MAX * Math.PI) / 180) return null;
+  let lo = 0;
+  let hi = c;
+  for (let i = 0; i < 16; i++) {
+    const mid = (lo + hi) / 2;
+    if (lightOf(polar(l, mid, h)).every((v) => v >= 0 && v <= 1)) lo = mid;
+    else hi = mid;
+  }
+  return lo;
 }
 
-/** The lightness a colour's lines take on a look (before any lift). */
-export const lineLightness = (hex: string, look: Look): number => lineLab(hex, look)[0];
+function lineLab(hex: string, look: Look, l = lineLightness(hex, look)): Triple {
+  const [, a, b] = oklab(hex);
+  return polar(l, lineChroma(hex, look, l) ?? Math.hypot(a, b) * LINE[look].c, Math.atan2(b, a));
+}
 
 /** Whether two teams' lines would read as one on either look (OKLab distance after the lift, gamut clipping aside). */
 export function linesClash(a: string, b: string, liftB: LineLift | null = null): boolean {

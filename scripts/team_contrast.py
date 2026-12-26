@@ -6,6 +6,8 @@ Team colours come from cached ESPN game summaries.
    alternate); the transforms mirror styles.css:
      night: oklch(from tc max(l, .64) calc(c * 1.35) h) on #050607
      day:   oklch(from tc min(l, .46) calc(c * 1.1) h)  on #f7f6f2 (and white cards)
+   Where that boost leaves the screen's range and would show as another hue, the chroma is the most the screen holds
+   (colors.ts lineChroma); those teams are listed.
    Bars need 3:1; colour used as text (team abbreviations on the WP chart) wants 4.5:1.
 
 2. Fills (team tiles). The rules mirror src/espn/colors.ts: the fill is the shown colour (as above), its text is
@@ -51,7 +53,8 @@ def to_oklch(rgb):
     bb = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
     return L, math.hypot(a, bb), math.atan2(bb, a)
 
-def from_oklch(L, C, h):
+def light(L, C, h):
+    """Linear light; a channel outside 0..1 is a colour the screen can't show."""
     a, b = C * math.cos(h), C * math.sin(h)
     l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
     m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
@@ -59,7 +62,25 @@ def from_oklch(L, C, h):
     r = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s
     g = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s
     bl = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s
-    return [delin(x) for x in (r, g, bl)]  # clipped into sRGB, as the screen shows it
+    return r, g, bl
+
+def from_oklch(L, C, h):
+    return [delin(x) for x in light(L, C, h)]  # clipped into sRGB, as the screen shows it
+
+HUE_DRIFT_MAX = 5
+
+def line_chroma(L, C, h):
+    """colors.ts lineChroma: C, or the most the screen holds at L and h when C would show more than 5 degrees off h."""
+    if C < 0.02:
+        return C
+    _, _, seen = to_oklch(from_oklch(L, C, h))
+    if abs(math.degrees((seen - h + math.pi) % (2 * math.pi) - math.pi)) <= HUE_DRIFT_MAX:
+        return C
+    lo, hi = 0.0, C
+    for _ in range(16):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if all(0 <= x <= 1 for x in light(L, mid, h)) else (lo, mid)
+    return lo
 
 def lum(rgb):
     r, g, b = (lin(c) for c in rgb)
@@ -100,12 +121,14 @@ for f in glob.glob(sys.argv[1] + "/summary-*.json"):
         teams[t["abbreviation"]] = (c1, hexed(t["alternateColor"]) if usable(t.get("alternateColor")) else c1)
 
 night_bg, day_bg, day_card = hex_rgb("#050607"), hex_rgb("#f7f6f2"), hex_rgb("#ffffff")
-rows = []
+rows, held = [], []
 for abbr, (c1, c2) in sorted(teams.items()):
     tc = c2 if neutral(c1) else c1
     L, C, H = to_oklch(hex_rgb(tc))
-    night = from_oklch(max(L, 0.64), C * 1.35, H)
-    day = from_oklch(min(L, 0.46), C * 1.1, H)
+    cn, cd = line_chroma(max(L, 0.64), C * 1.35, H), line_chroma(min(L, 0.46), C * 1.1, H)
+    held += [f"{abbr} {look} {boost:.3f} -> {c:.3f}" for look, c, boost in (("night", cn, C * 1.35), ("day", cd, C * 1.1)) if c < boost]
+    night = from_oklch(max(L, 0.64), cn, H)
+    day = from_oklch(min(L, 0.46), cd, H)
     rows.append((abbr, tc, contrast(night, night_bg), contrast(day, day_bg), contrast(day, day_card)))
 
 print(f"{len(rows)} teams")
@@ -117,6 +140,7 @@ for abbr, tc, n, d, dc in rows:
     failed = failed or min(n, d, dc) < 3
     print(f"{abbr:4}  {tc}  {n:5.2f}  {d:6.2f}  {dc:8.2f}{flag}")
 print("worst night", min(r[2] for r in rows), "worst day", min(min(r[3], r[4]) for r in rows))
+print("chroma held so the hue stays:", ", ".join(held) or "none")
 
 # --- fills: mirrors src/espn/colors.ts ---------------------------------------------------------------------------
 WHITE, INK, BLACK = "#ffffff", "#0b0d10", "#000000"
@@ -155,7 +179,8 @@ def line_lab(hexc, look, l=None):
     L, C, H = to_oklch(hex_rgb(hexc))
     floor, gain = LINE[look]
     L2 = l if l is not None else (max(L, floor) if look == "night" else min(L, floor))
-    return (L2, C * gain * math.cos(H), C * gain * math.sin(H))
+    c = line_chroma(L2, C * gain, H)
+    return (L2, c * math.cos(H), c * math.sin(H))
 
 def lines_clash(a, b, lift=None):
     return any(math.dist(line_lab(a, k), line_lab(b, k, lift[k] if lift else None)) < CLASH for k in LINE)
@@ -225,8 +250,8 @@ print()
 print("LIFTED LINES (the home side's lines moved in lightness so they read apart from the away side's)")
 for a, h, home_shown, lift in lifted:
     L, C, H = to_oklch(hex_rgb(home_shown))
-    night = from_oklch(lift["night"], C * LINE["night"][1], H)
-    day = from_oklch(lift["day"], C * LINE["day"][1], H)
+    night = from_oklch(lift["night"], line_chroma(lift["night"], C * LINE["night"][1], H), H)
+    day = from_oklch(lift["day"], line_chroma(lift["day"], C * LINE["day"][1], H), H)
     n, d, dc = contrast(night, night_bg), contrast(day, day_bg), contrast(day, day_card)
     worst_lift = min(worst_lift, n, d, dc)
     bad = min(n, d, dc) < 3

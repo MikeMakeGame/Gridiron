@@ -39,19 +39,20 @@
 
 /* accent = team primary, lifted on night (or pulled darker on day). Fallback is the raw colour. The numbers (.64 and
    1.35, .46 and 1.1) are LINE in src/espn/colors.ts (a test checks they match). When the home side's lines would read
-   as the away side's, its --ta-ln / --ta-ld set their lightness instead (colors.ts liftFor): lightness, never hue. */
+   as the away side's, its --ta-ln / --ta-ld set their lightness instead (colors.ts liftFor): lightness, never hue. And
+   when the boost would leave the screen's range and show as another hue, --ta-cn / --ta-cd set the chroma (lineChroma). */
 .sb-team, .sbar-team, .drive, .pl-team, .nums-head .v, .wp-label, .sb-wp-away, .sb-wp-home, .wpd, .spark, .wp-area,
-.fld-team, .fld-ez, .fld-ezword, .cmp-team, .cmp-v, .cmp-half i, .tk, .tally-side, .tally-lead, .mk, .kp, .wp-dot, .driveline, .so-card {
+.fld-team, .fld-ez, .cmp-team, .cmp-v, .cmp-half i, .tk, .tally-side, .tally-lead, .mk, .kp, .wp-dot, .driveline, .so-card {
   --ta: var(--tc, #9aa3ad);
 }
 @supports (color: oklch(from red l c h)) {
   .sb-team, .sbar-team, .drive, .pl-team, .nums-head .v, .wp-label, .sb-wp-away, .sb-wp-home, .wpd, .spark, .wp-area,
   .fld-team, .fld-ez, .cmp-team, .cmp-v, .cmp-half i, .tk, .tally-side, .tally-lead, .mk, .kp, .wp-dot, .driveline, .so-card {
-    --ta: oklch(from var(--tc, #9aa3ad) var(--ta-ln, max(l, .64)) calc(c * 1.35) h);
+    --ta: oklch(from var(--tc, #9aa3ad) var(--ta-ln, max(l, .64)) var(--ta-cn, calc(c * 1.35)) h);
   }
   :root[data-theme="day"] :is(.sb-team, .sbar-team, .drive, .pl-team, .nums-head .v, .wp-label, .sb-wp-away, .sb-wp-home, .wpd, .spark, .wp-area,
   .fld-team, .fld-ez, .cmp-team, .cmp-v, .cmp-half i, .tk, .tally-side, .tally-lead, .mk, .kp, .wp-dot, .driveline, .so-card) {
-    --ta: oklch(from var(--tc, #5c6570) var(--ta-ld, min(l, .46)) calc(c * 1.1) h);
+    --ta: oklch(from var(--tc, #5c6570) var(--ta-ld, min(l, .46)) var(--ta-cd, calc(c * 1.1)) h);
   }
 }
 
@@ -415,8 +416,8 @@ img { display: block; }
 .wp-label { font: 700 11px var(--disp); letter-spacing: .14em; fill: var(--ta); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
 .wp-now-label { --ta: var(--tc, #9aa3ad); } /* .wp-label takes the lifted accent from the shared rule at the top */
 @supports (color: oklch(from red l c h)) {
-  .wp-now-label { --ta: oklch(from var(--tc, #9aa3ad) var(--ta-ln, max(l, .64)) calc(c * 1.35) h); }
-  :root[data-theme="day"] .wp-now-label { --ta: oklch(from var(--tc, #5c6570) var(--ta-ld, min(l, .46)) calc(c * 1.1) h); }
+  .wp-now-label { --ta: oklch(from var(--tc, #9aa3ad) var(--ta-ln, max(l, .64)) var(--ta-cn, calc(c * 1.35)) h); }
+  :root[data-theme="day"] .wp-now-label { --ta: oklch(from var(--tc, #5c6570) var(--ta-ld, min(l, .46)) var(--ta-cd, calc(c * 1.1)) h); }
 }
 .wp-now-label { font: 700 14px var(--disp); letter-spacing: .06em; fill: var(--ta); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
 .lp-age { color: var(--tx3); letter-spacing: .08em; }

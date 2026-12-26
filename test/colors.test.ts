@@ -7,9 +7,11 @@ import {
   CLASH_DISTANCE,
   colorDistance,
   contrast,
+  HUE_DRIFT_MAX,
   INK,
   isNeutral,
   LINE,
+  lineChroma,
   lineLightness,
   linesClash,
   pairHome,
@@ -178,9 +180,29 @@ describe('the numbers styles.css and the contrast script repeat', () => {
   });
 
   it('the line lift is the one styles.css draws, and the script uses the same rule numbers', () => {
-    expect(css).toContain(`var(--ta-ln, max(l, ${String(LINE.night.l).replace(/^0/, '')})) calc(c * ${LINE.night.c})`);
-    expect(css).toContain(`var(--ta-ld, min(l, ${String(LINE.day.l).replace(/^0/, '')})) calc(c * ${LINE.day.c})`);
+    expect(css).toContain(`var(--ta-ln, max(l, ${String(LINE.night.l).replace(/^0/, '')})) var(--ta-cn, calc(c * ${LINE.night.c}))`);
+    expect(css).toContain(`var(--ta-ld, min(l, ${String(LINE.day.l).replace(/^0/, '')})) var(--ta-cd, calc(c * ${LINE.day.c}))`);
     expect(contrastScript).toContain(`TEXT_MIN, CLASH = ${TEXT_MIN}, ${CLASH_DISTANCE}`);
+    expect(contrastScript).toContain(`HUE_DRIFT_MAX = ${HUE_DRIFT_MAX}`);
+  });
+});
+
+describe("a team's lines keep its hue", () => {
+  it('takes less chroma where the boost would show as another colour: a bright orange stays orange', () => {
+    const orange = '#fb4f14';
+    for (const look of ['night', 'day'] as const) {
+      const c = lineChroma(orange, look);
+      expect(c, look).not.toBeNull();
+      expect(c!, look).toBeGreaterThan(0.1); // still a colour, not a grey
+    }
+    expect(teamVars(team(orange, '#000000'))).toMatchObject({ '--ta-cn': lineChroma(orange, 'night')!.toFixed(3), '--ta-cd': lineChroma(orange, 'day')!.toFixed(3) });
+  });
+
+  it('leaves the boost alone where it fits: navy, maroon, green, grey', () => {
+    for (const hex of ['#002a5c', '#5a1414', '#204e32', '#a5acaf']) {
+      expect(lineChroma(hex, 'night'), hex).toBeNull();
+      expect(teamVars(team(hex, '#ffffff'))['--ta-cn'], hex).toBeUndefined();
+    }
   });
 });
 
