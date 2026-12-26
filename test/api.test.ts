@@ -1,6 +1,6 @@
 // The tab-wide ESPN cooldown: once ESPN says "slow down", no poller asks again until the wait is over.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getScoreboard } from '../src/espn/api';
+import { getAdvanced, getScoreboard } from '../src/espn/api';
 import { Poller, RetryAfterError } from '../src/hooks/poller';
 
 const fetchMock = vi.fn();
@@ -96,5 +96,18 @@ describe('ESPN cooldown', () => {
     expect(calls).toEqual([0, 15_000, 45_000, 105_000]);
     expect(fetchMock).toHaveBeenCalledTimes(4); // each try went out
     p.stop();
+  });
+});
+
+describe('getAdvanced', () => {
+  it('asks once for a game however many tabs want it, and looks again after a miss', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('', { status: 404 }));
+    expect(await getAdvanced('9001')).toBeNull();
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ teams: [] }), { status: 200 }));
+    const [a, b] = await Promise.all([getAdvanced('9001'), getAdvanced('9001')]);
+    expect(a).toEqual({ teams: [] });
+    expect(b).toBe(a);
+    expect(await getAdvanced('9001')).toBe(a);
+    expect(fetchMock).toHaveBeenCalledTimes(2); // the miss, then one request for the three asks after it
   });
 });
