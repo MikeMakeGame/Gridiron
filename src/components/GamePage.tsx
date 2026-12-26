@@ -37,6 +37,7 @@ import { Logo } from './Logo';
 import { teamTap } from './teamTap';
 import { boardHref, go, linkTo, useBoardWeek } from '../route';
 import { useKeys } from '../hooks/useKeys';
+import { useSwipe } from '../hooks/useSwipe';
 import { weekLabel, weekStops } from '../weeks';
 import { WpChart } from './WpChart';
 import { Drives } from './Drives';
@@ -321,6 +322,11 @@ export function GamePage({ id }: { id: string }) {
     }
     window.scrollTo(0, 0);
   };
+  // A sideways flick steps to the tab beside the open one (../hooks/useSwipe). Before kickoff there is only one.
+  useSwipe((dir) => {
+    const to = TABS[TABS.indexOf(tab) + dir];
+    if (g && g.state !== 'pre' && to) pickTab(to);
+  });
 
   const live = g?.state === 'in';
   // In the score bar the pill has a clock's width, so it says the same thing in fewer words.

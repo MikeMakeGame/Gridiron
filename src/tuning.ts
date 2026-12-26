@@ -1,6 +1,6 @@
-// Every number and switch behind streamer reactions, the zoomable timeline and the team taps, in one place. Older parts
-// of the page keep their constants beside the code that reads them (SWING in ./stats/moments, PIN_MAX_SHARE in
-// ./hooks/usePoll); these are new and live here so each open product call is one edit.
+// Every number and switch behind streamer reactions, the zoomable timeline, the team taps and the tab swipe, in one
+// place. Older parts of the page keep their constants beside the code that reads them (SWING in ./stats/moments,
+// PIN_MAX_SHARE in ./hooks/usePoll); these are new and live here so each open product call is one edit.
 import type { MomentGroup } from './stats/moments';
 
 /** What a tap on a team's logo and letters opens on a game tile: that team's page, or the game like the rest of the
@@ -60,3 +60,14 @@ export const BRUSH_H_SHORT = 14;
 
 /** A drag that starts this close (px) to an edge of the brush's window resizes that edge instead of moving the window. */
 export const BRUSH_EDGE_PX = 12;
+
+// ---- swiping between a game's tabs (./hooks/useSwipe) ------------------------------------------------------------
+
+/** A flick changes the tab only if it travels at least this far sideways (px)... */
+export const SWIPE_MIN_PX = 64;
+/** ...in at most this long (a slow drag is a reader's thumb resting, not a flick)... */
+export const SWIPE_MAX_MS = 600;
+/** ...and at least this many times further sideways than up or down (a scroll that drifts stays a scroll). */
+export const SWIPE_SLOPE = 2.2;
+/** A touch that starts this close (px) to the left or right edge of the screen is the browser's own back gesture. */
+export const SWIPE_EDGE_PX = 24;
