@@ -32,6 +32,7 @@ import { browserDeps, isShortScreen, pinFits, useHeight, useNow, useScreenHeight
 import { useGameFeed } from '../hooks/useGameFeed';
 import { Fresh } from './Fresh';
 import { Logo } from './Logo';
+import { teamTap } from './teamTap';
 import { boardHref, go, linkTo, useBoardWeek } from '../route';
 import { useKeys } from '../hooks/useKeys';
 import { weekLabel, weekStops } from '../weeks';
@@ -952,7 +953,7 @@ function results(g: Game): { away: Result; home: Result } {
 
 function TeamCell({ t, poss, tos, giveaways, pre, result }: { t: TeamInfo; poss: boolean; tos: number | null; giveaways: number; pre: boolean; result: Result }) {
   return (
-    <div class={`sbar-team ${t.side}${fillClass(t)}${result ? ` is-${result}` : ''}`} style={teamVars(t)}>
+    <div class={`sbar-team ${t.side}${fillClass(t)}${result ? ` is-${result}` : ''}`} style={teamVars(t)} {...teamTap(t.abbr)}>
       {t.logo && <Logo src={smallLogo(t.logo, 80)} abbr={t.abbr} size={32} on={t.fill?.logo} />}
       <span class="abbr">{t.abbr}</span>
       {/* Before kickoff the record, not a 0 that reads like a score. */}

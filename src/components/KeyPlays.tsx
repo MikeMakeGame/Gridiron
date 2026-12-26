@@ -13,6 +13,7 @@ import { fillClass, shortPlay, teamVars } from '../format';
 import { WpDelta } from './Badges';
 import { drawable, Field } from './Field';
 import { StoryIcon } from './StoryIcons';
+import { teamTap } from './teamTap';
 
 export function KeyPlays({
   g,
@@ -101,7 +102,7 @@ export function KeyPlays({
               <div class="kp-head">
                 {/* The team as a chip, so "NO" reads as New Orleans and never as "no highlight": the one the label is
                     about, whoever it helped. */}
-                <span class={`kp-team${fillClass(about)}`} style={teamVars(about)}>
+                <span class={`kp-team${fillClass(about)}`} style={teamVars(about)} {...teamTap(about.abbr)} tabIndex={-1}>
                   {about.abbr}
                 </span>
                 <b class="kp-kind">{m.label}</b>

@@ -2,7 +2,8 @@ import { render, type ComponentChildren } from 'preact';
 import { useErrorBoundary } from 'preact/hooks';
 import { Scoreboard } from './components/Scoreboard';
 import { GamePage } from './components/GamePage';
-import { go, setBoardWeek, useRoute } from './route';
+import { TeamPage } from './components/TeamPage';
+import { go, setBoardWeek, useRoute, useTeam } from './route';
 import './theme'; // sets the day/night look before the first paint
 import './styles.css';
 
@@ -25,7 +26,9 @@ function Guard({ children }: { children: ComponentChildren }) {
 
 function App() {
   const game = useRoute();
-  return <Guard key={game ?? 'board'}>{game ? <GamePage key={game} id={game} /> : <Scoreboard />}</Guard>;
+  const team = useTeam();
+  // One key for every team: the standings on screen stay put while the reader steps through a division.
+  return <Guard key={game ?? (team ? 'team' : 'board')}>{game ? <GamePage key={game} id={game} /> : team ? <TeamPage abbr={team} /> : <Scoreboard />}</Guard>;
 }
 
 render(<App />, document.getElementById('app')!);

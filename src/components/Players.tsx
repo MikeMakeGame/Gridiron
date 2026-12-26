@@ -7,6 +7,7 @@ import type { AvgCtx } from './TeamStats';
 import { PositionCompare } from './PositionCompare';
 import type { EspnBoxPlayerCategory } from '../espn/types';
 import { fillClass, teamVars } from '../format';
+import { teamTap } from './teamTap';
 
 const MAIN = ['passing', 'rushing', 'receiving'];
 const MORE = ['defensive', 'interceptions', 'fumbles', 'kicking', 'punting', 'kickReturns', 'puntReturns'];
@@ -40,7 +41,9 @@ export function Players({ g, avg, onPick }: { g: Game; avg: AvgCtx; onPick: (id:
         const info = t.team.id === g.home.id ? g.home : g.away;
         return (
           <div class={`pl-team${fillClass(info)}`} key={t.team.id} style={teamVars(info)}>
-            <h3 class="pl-team-name">{info.name}</h3>
+            <h3 class="pl-team-name">
+              <span {...teamTap(info.abbr)}>{info.name}</span>
+            </h3>
             {cats.map((name) => {
               const c = t.statistics.find((x) => x.name === name);
               return c && c.athletes.length ? <CatTable key={name} c={c} /> : null;

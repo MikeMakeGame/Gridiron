@@ -4,6 +4,7 @@ Reads nflverse play-by-play (CC-BY 4.0) from its GitHub release, writes small JS
   public/data/ep_table.json        EP by down x distance bucket x yards-to-go, plus its calibration
   public/data/games/<espn id>.json  per-game EPA / success / CPOE / pass rate over expected / top plays
   public/data/baselines.json        league averages (this season, the last 3 seasons) and the standouts' weights
+  public/data/teams.json            each team's season so far, on offense and against its defense
 Stdlib only, so a GitHub Action can run it with no installs.
 
 Usage: python -X utf8 -I scripts/nflverse_build.py [--season 2026] [--ep-seasons 2022,2023,2024,2025] [--out public/data]
@@ -584,6 +585,43 @@ def write_baselines(pbp: dict[int, list[dict]], season: int, out: str, built: st
     return doc
 
 
+# ---------- team seasons (teams.json) ----------
+# Each team's regular season by the same definitions as the league averages above: "off" is the team with the ball,
+# "def" its opponents with the ball against it, so either block compares straight with the average.
+
+# nflverse's team codes that differ from ESPN's abbreviations, which the page uses.
+ESPN_ABBR = {"LA": "LAR", "WAS": "WSH"}
+
+
+def build_team_seasons(plays: list[dict], season: int, built: str) -> dict:
+    games = defaultdict(list)
+    for p in plays:
+        if col(p, "season_type") == "REG":
+            games[col(p, "game_id")].append(p)
+    off, dfn, count = defaultdict(Pool), defaultdict(Pool), defaultdict(int)
+    for rows in games.values():
+        home, away = col(rows[0], "home_team"), col(rows[0], "away_team")
+        for team, other in ((home, away), (away, home)):
+            count[team] += 1
+            team_game(off[team], rows, team)
+            team_game(dfn[team], rows, other)
+    return {
+        "version": 1,
+        "built": built,
+        "season": season,
+        "teams": {ESPN_ABBR.get(t, t): {"games": n, "off": off[t].out(), "def": dfn[t].out()} for t, n in sorted(count.items())},
+    }
+
+
+def write_team_seasons(plays: list[dict], season: int, out: str, built: str) -> dict:
+    doc = build_team_seasons(plays, season, built)
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, "teams.json"), "w", encoding="utf-8") as f:
+        json.dump(doc, f, separators=(",", ":"))
+    print(f"  team seasons: {len(doc['teams'])} teams", file=sys.stderr)
+    return doc
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--season", type=int, default=2026)
@@ -591,7 +629,7 @@ def main() -> int:
     ap.add_argument("--ep-seasons", default="2022,2023,2024,2025")
     ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "data"))
     ap.add_argument("--max-age-h", type=float, default=6.0, help="re-download cached files older than this")
-    ap.add_argument("--baselines-from", help="test hook: build only baselines.json from this play-by-play CSV (no downloads)")
+    ap.add_argument("--baselines-from", help="test hook: build only baselines.json and teams.json from this play-by-play CSV (no downloads)")
     ap.add_argument("--games-from", help="test hook: the schedule CSV (nfldata games.csv columns) for --baselines-from")
     a = ap.parse_args()
 
@@ -601,6 +639,7 @@ def main() -> int:
             for row in csv.DictReader(f):
                 fixture[int(row["season"])].append(row)
         write_baselines(fixture, a.season, a.out, "fixture", read_schedule(a.games_from) if a.games_from else None)
+        write_team_seasons(fixture[a.season], a.season, a.out, "fixture")
         return 0
 
     ep_seasons = [int(s) for s in a.ep_seasons.split(",") if s]
@@ -684,6 +723,7 @@ def main() -> int:
     with open(os.path.join(a.out, "ep_table.json"), "w", encoding="utf-8") as f:
         json.dump(ep_doc, f, separators=(",", ":"))
     write_baselines(pbp, a.season, a.out, built, read_schedule(games_path))
+    write_team_seasons(pbp[a.season], a.season, a.out, built)
     print(json.dumps({"games_written": written, "calibration": calibration}), file=sys.stderr)
     return 0
 

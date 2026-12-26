@@ -57,7 +57,7 @@ Team tiles wear the team's own colour: an element with `.has-fill` also carries 
 - Standouts tab: `.standouts` holds two `section.so-block` (`.is-good`, `.is-rough`), each an `h3.sub-title` ("Good so far" / "Good games") and an `ol.so-list` of `li.so-card` (`.is-good` / `.is-rough`, with `--tc` and its fill; `.so-score` sits on a chip of page): `.so-team` (abbr chip), `.so-name`, `.so-pos` (QB, RB, WR / TE, Defense, K / P), `.so-score` (signed expected points), `p.so-why` (the line that earned it); then a `.sec-note` with the "impact" tip.
 - `.base-switch` (top of Stats, and of the Players compare): `button.tip.base-k` ("vs league avg", tap to explain), `.base-opts` holding two `button.base-opt` (`aria-pressed`, `.is-on`): This season, Last 3 seasons; `p.tip-note.base-tip` when open. Absent when there are no league averages.
 - Stats tab: `.tally` (rows won per side, as `.tk` ticks), then `.cmp` head to head: `.cmp-head` (two `.cmp-team` heads, each a name plate in its team's fill, half the width each), `.cmp-row` per stat with `.cmp-v.away` / `.cmp-v.home` (`.is-better` / `.is-worse`), `.cmp-k` (label, optional icon), `.cmp-bar` with two `.cmp-half` growing from the middle (`i.is-worse` greys the side that did worse).
-  - against the league average: `small.avg-d` inside a `.cmp-v`, beside its number (under it below 350 px) (an arrow and the gap, `.is-good` / `.is-bad` / `.is-even` / `.is-neutral`, its sentence in `title`), and `b.cmp-avg` in each `.cmp-half` (a tick at `--at`, the average's place on the bar's scale).
+  - against the league average: `small.avg-d` inside a `.cmp-v`, beside its number (under it below 350 px) (an arrow and the gap, `.is-good` / `.is-bad` / `.is-even` / `.is-neutral`, its sentence in `title`; a plain one under a punt count holds its average distance), and `b.cmp-avg` in each `.cmp-half` (a tick at `--at`, the average's place on the bar's scale).
 - `a.clip`: an ESPN highlight thumbnail with `.clip-play` and `.clip-len`; it opens ESPN's own clip page in a new tab.
 - `.lastplay`: `.lp-label` ("Last play"), `.lp-text`, `.wpd` badge.
 - `.wpd` (WP delta badge, reused in play lists): text like "SF +4.1%". Modifiers `.big` (|delta| >= 10%), and `--tc` of the team that gained.
@@ -73,6 +73,17 @@ Team tiles wear the team's own colour: an element with `.has-fill` also carries 
 - `.dock`: fixed bottom bar: `.dock-back` (to the week) and the tabs; on a page with no game to show (loading, an error), `.dock-right` with the freshness pill instead.
 - `.footer`: data credits, with links to the nflverse data and its CC BY 4.0 license and a line on what Gridiron changed; `.footer a` underlined.
 - `.empty`, `.error` states (one line, centered).
+
+## Team page
+- `.app.view-team`; its own styles are in `src/components/team.css`. Any element that opens a team's page carries `data-team` (`components/teamTap.ts`); on a scoreboard band that is `.team-tap`, holding the logo and `.abbr`.
+- `.tm-head` (the plate, in the team's fill): `img.logo`, `h1.tm-name`, `.tm-place` ("1st in AFC West · Division won"), `.tm-record`.
+- `section.tm-part`: one part of the page, with its own safety net; `p.tm-none` is its one-line state (`.is-error` when a read failed).
+- `dl.tm-recs`: the eight splits, each a `div` of `dt` and `dd`.
+- `ol.tm-strip` of `.tm-cell` (a link; a plain box in the offline copy when it doesn't hold that game): `.tm-wk`, `img.logo`, `.tm-opp` ("@KC"), `.tm-res` (`b` is the W, L or T, then the score; a date, "TBD", "Live" or "Off"). Modifiers `.is-w`, `.is-l`, `.is-t`, `.is-in`, `.is-pre`, `.is-off`, `.is-bye`.
+- the next game is the scoreboard's own `.sb-game` tile.
+- `.tm-div`: `.tm-div-head`, then `a.tm-div-row` per team (`.is-here` for the open one): `.tm-div-team` (a plate in its fill; `small` says "Won", "In" or "Out"), record, games behind, division record, streak.
+- "How they play" is the `.base-switch` and a `.cmp` whose heads are Offense and Defense.
+- `dl.tm-leaders` of `.tm-lead-group`: `dt`, then per player a `dd` with `.tm-lead-name`, `b` and `.tm-lead-line`.
 
 ## Motion
 Only two things animate: `.play.is-new` (one-shot fade) and `.drive-cap.cap-live` / `.wp-now` (slow pulse). Respect `prefers-reduced-motion`. (The tabs' colour change is a hover transition, not motion.)
