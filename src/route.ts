@@ -1,5 +1,5 @@
-// A three-screen router: the scoreboard (this week, or a browsed one), one game, or one team. State lives here first and in the
-// URL hash second, because some embedding hosts don't let a framed page drive its own hash reliably.
+// A three-screen router: the scoreboard (this week, or a browsed one), one game, or one team. State lives here first
+// and in the URL hash second, because some embedding hosts don't let a framed page drive its own hash reliably.
 // Hashes: "#/" this week, "#/w/2026-3-1" a browsed week, "#/g/401772876" a game, "#/t/den" a team.
 import { useEffect, useState } from 'preact/hooks';
 import type { WeekRef } from './espn/api';
@@ -21,6 +21,7 @@ const boardHash = (w: WeekRef | undefined) => (w ? `#/w/${weekKey(w)}` : '#/');
 
 let current: string | null = parse(location.hash);
 let team: string | null = teamFromHash(location.hash); // never set while a game is open
+let openedFrom: string | null = null; // the game a team's page was opened from, for a frame that keeps no history
 let board: WeekRef | undefined = parseWeek(location.hash); // the week the scoreboard shows; kept while a game is open
 const listeners = new Set<() => void>();
 
@@ -48,6 +49,7 @@ export function go(gameId: string | null): void {
 export function goTeam(abbr: string, sideways = false): void {
   if (team === abbr) return;
   const inApp = history.state?.inApp === true;
+  if (!sideways) openedFrom = current;
   current = null;
   team = abbr;
   setHash(teamHash(abbr), sideways);
@@ -59,7 +61,7 @@ export function goTeam(abbr: string, sideways = false): void {
 /** Back from a team's page to where it was opened from; to the scoreboard when the link was opened on its own. */
 export function leaveTeam(): void {
   if (history.state?.inApp === true) history.back();
-  else go(null);
+  else go(openedFrom);
 }
 
 /** The link back to the scoreboard, at the week it was showing. */

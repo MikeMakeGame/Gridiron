@@ -88,7 +88,7 @@ function Team({ team, standings, base, seasons }: { team: TeamInfo; standings: P
       <Part>
         {() => (
           <>
-            <h2 class="sub-title">Season</h2>
+            <h2 class="sub-title">{schedule.data ? `${schedule.data.season} season` : 'Season'}</h2>
             {schedule.data ? <Season s={schedule.data} /> : <Waiting poll={schedule} what="the schedule" />}
           </>
         )}

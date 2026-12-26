@@ -90,6 +90,20 @@ describe('a team’s page', () => {
     expect(r.boardHref()).toBe('#/w/2026-2-12');
   });
 
+  it('opens from a tap that stays with the team, inside a tile that opens its game', async () => {
+    const b = browser('#/');
+    await router();
+    const { teamTap } = await import('../src/components/teamTap');
+    const tap = teamTap('DEN');
+    const event = { metaKey: false, ctrlKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn() };
+    tap.onClick!(event as unknown as MouseEvent);
+    expect(b.here()).toBe('#/t/den');
+    expect(event.preventDefault).toHaveBeenCalled(); // the tile is a link to its game
+    expect(event.stopPropagation).toHaveBeenCalled(); // and has its own tap
+    expect(tap.title).toMatch(/Denver Broncos/);
+    expect(teamTap('AFC')).toEqual({}); // an all-star side has no page
+  });
+
   it('steps through a division in place, so one Back leaves', async () => {
     const b = browser('#/');
     const r = await router();
@@ -111,6 +125,26 @@ describe('a team’s page', () => {
     expect(b.here()).toBe('#/t/den');
     r.leaveTeam();
     expect(b.here()).toBe('#/');
+  });
+
+  it('in a frame that refuses to keep history, still goes back to the game', async () => {
+    browser('#/');
+    const r = await router();
+    r.go('401873142');
+    vi.stubGlobal('history', {
+      state: null,
+      pushState: () => {
+        throw new Error('refused');
+      },
+      replaceState: () => {
+        throw new Error('refused');
+      },
+    });
+    const went: (string | null)[] = [];
+    r.goTeam('DEN');
+    vi.stubGlobal('history', { state: null, replaceState: () => {}, pushState: (_: unknown, __: string, url: string) => went.push(url) });
+    r.leaveTeam();
+    expect(went).toEqual([]); // the hash never moved off the game; the scoreboard would have pushed "#/"
   });
 
   it('opened from its own link, goes back to the scoreboard', async () => {

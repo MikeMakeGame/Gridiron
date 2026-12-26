@@ -2,7 +2,7 @@
 
 /* a team that opens its page: on a scoreboard band, the logo and letters, the band's full height and its left edge */
 [data-team] { cursor: pointer; }
-.sb-team .team-tap { display: flex; align-items: center; gap: 10px; align-self: stretch; margin: -7px 0 -7px -11px; padding: 7px 8px 7px 11px; }
+.sb-team .team-tap { display: flex; align-items: center; gap: 10px; align-self: stretch; margin: -7px -8px -7px -11px; padding: 7px 8px 7px 11px; }
 @media (hover: hover) {
   .team-tap:hover .abbr, .sbar-team[data-team]:hover .abbr, .cmp-team[data-team]:hover, .kp-team[data-team]:hover, .so-team[data-team]:hover,
   .pl-team-name [data-team]:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
@@ -19,7 +19,7 @@
 .tm-head .logo-ph { font-size: 18px; }
 .tm-head .logo-loading { width: 1px; height: 1px; }
 .tm-name { align-self: end; font: 700 25px/1 var(--disp); letter-spacing: .04em; text-transform: uppercase; text-wrap: balance; }
-.tm-place { grid-column: 2; align-self: start; font: 500 15px/1.15 var(--disp); letter-spacing: .06em; }
+.tm-place { min-height: 1.15em; grid-column: 2; align-self: start; font: 500 15px/1.15 var(--disp); letter-spacing: .06em; }
 .tm-record { grid-column: 3; grid-row: 1 / 3; font: 700 42px/1 var(--disp); letter-spacing: -.01em; white-space: nowrap; }
 
 .tm-part > .sub-title { margin-top: 24px; }
