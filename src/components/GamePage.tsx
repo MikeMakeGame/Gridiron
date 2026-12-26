@@ -1,7 +1,8 @@
-// One game: a sticky score bar (with the clock and the game's one action between the teams) over one of five tabs:
+// One game: a sticky score bar (with the clock and the freshness pill between the teams) over one of five tabs:
 // Live (the field, the situation, the last play), Story (win probability with its key plays marked, then the drives),
 // Standouts (the best and roughest players), Stats (head to head, against the league average) and Players (the
-// position compare, then the box score). The tabs and the way back sit in a bottom dock, where the thumb is.
+// position compare, then the box score). The way back, the tabs and a final's Replay button sit in a bottom dock, where
+// the thumb is.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useErrorBoundary, useMemo, useRef, useState } from 'preact/hooks';
 import { getBaselines, getEpTable, SNAPSHOT } from '../espn/api';
@@ -436,17 +437,7 @@ export function GamePage({ id }: { id: string }) {
                 <TeamCell t={withScore(g.away, score.away)} poss={poss === g.away.id} tos={sit?.awayTimeouts ?? null} giveaways={giveaways.away} pre={g.state === 'pre'} result={won.away} />
                 <div class="sbar-mid">
                   <div class={`clock${g.state === 'pre' ? ' is-pre' : ''}`}>{g.clockText}</div>
-                  {/* the game's one action: refetch (live and before kickoff), or replay a final */}
-                  {replay != null ? (
-                    <span class="sbar-tag">Replay</span>
-                  ) : canReplay ? (
-                    <button class="sbar-act" onClick={() => (setReplay(1), setPlaying(true))} title="Replay this game play by play, as if live">
-                      <span class="react-tri" aria-hidden="true" />
-                      Replay
-                    </button>
-                  ) : g.state !== 'post' ? (
-                    pillAs(true)
-                  ) : null}
+                  {replay != null ? <span class="sbar-tag">Replay</span> : g.state !== 'post' ? pillAs(true) : null}
                 </div>
                 <TeamCell t={withScore(g.home, score.home)} poss={poss === g.home.id} tos={sit?.homeTimeouts ?? null} giveaways={giveaways.home} pre={g.state === 'pre'} result={won.home} />
               </header>
@@ -477,6 +468,24 @@ export function GamePage({ id }: { id: string }) {
                   ))}
                 </div>
               }
+              // One place for the way into a replay and the way out, under the thumb.
+              action={
+                replay != null ? (
+                  <button class="dock-act is-exit" onClick={() => (setReplay(null), setPlaying(false))} title="Leave the replay">
+                    <span>
+                      <i class="act-x" aria-hidden="true" />
+                      Exit
+                    </span>
+                  </button>
+                ) : canReplay ? (
+                  <button class="dock-act" onClick={() => (setReplay(1), setPlaying(true))} title="Replay this game play by play, as if live">
+                    <span>
+                      <i class="act-play" aria-hidden="true" />
+                      Replay
+                    </span>
+                  </button>
+                ) : undefined
+              }
               replay={
                 replay != null && full ? (
                   // The replay's own bar sits on top of the tabs, so both stay under the thumb.
@@ -505,9 +514,6 @@ export function GamePage({ id }: { id: string }) {
                     </div>
                     <button class="replay-step" onClick={() => stepReplay(1)} disabled={replay >= full.plays.length} aria-label="One play on" title="One play on">
                       <Icon name="play-on" size={16} />
-                    </button>
-                    <button class="replay-exit" onClick={() => (setReplay(null), setPlaying(false))}>
-                      Exit
                     </button>
                   </div>
                 ) : undefined
@@ -810,17 +816,18 @@ function TabBody({ render, onRendered }: { render: () => ComponentChildren; onRe
 }
 
 /** The bottom bar, where a thumb already is: back to the games, then the tabs (or, on a page with no game to show, the
- *  pill). A replay's own bar rides on top of it. */
-function Dock({ children, tabs, replay }: { children?: ComponentChildren; tabs?: ComponentChildren; replay?: ComponentChildren }) {
+ *  pill), then `action`, the one button a final has. A replay's own bar rides on top of it. */
+function Dock({ children, tabs, replay, action }: { children?: ComponentChildren; tabs?: ComponentChildren; replay?: ComponentChildren; action?: ComponentChildren }) {
   const week = useBoardWeek();
   return (
-    <div class={`dock${tabs ? ' has-tabs' : ''}${replay ? ' is-replay' : ''}`}>
+    <div class={`dock${tabs ? ' has-tabs' : ''}${action ? ' has-act' : ''}${replay ? ' is-replay' : ''}`}>
       {replay}
       <nav class="dock-row" aria-label="Game">
         <a class="dock-back" href={boardHref()} onClick={linkTo(null)}>
           {week ? weekLabel(weekStops(null), week.seasonType, week.week) : 'This week'}
         </a>
         {tabs ?? <span class="dock-right">{children}</span>}
+        {action}
       </nav>
     </div>
   );

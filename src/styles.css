@@ -287,11 +287,10 @@ img { display: block; }
 .sbar-mid { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 2px 0 0; }
 .clock { font-weight: 700; font-size: 20px; letter-spacing: .03em; text-transform: uppercase; line-height: 1; white-space: nowrap; }
 .clock.is-pre { font-size: 18px; letter-spacing: .02em; } /* a day and a time: "Sun 10:00 AM" */
-/* the pill, Replay, or the word for a replay: small to look at, the whole middle of the bar to tap */
-.sbar-mid .fresh, .sbar-act, .sbar-tag { position: relative; height: 20px; padding: 1px 8px 0; font: 700 11.5px/1 var(--disp); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
-.sbar-act { display: inline-flex; align-items: center; gap: 5px; color: var(--tx); border-radius: 10px; box-shadow: inset 0 0 0 1px var(--tx3); }
-.sbar-act:hover { background: var(--s2); }
-.sbar-mid .fresh::after, .sbar-act::after { content: ""; position: absolute; inset: -32px -14px -8px; }
+.sbar-mid .clock:only-child { font-size: 25px; } /* a final: nothing under it */
+/* the pill, or the word for a replay: small to look at, the whole middle of the bar to tap */
+.sbar-mid .fresh, .sbar-tag { position: relative; height: 20px; padding: 1px 8px 0; font: 700 11.5px/1 var(--disp); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+.sbar-mid .fresh::after { content: ""; position: absolute; inset: -32px -14px -8px; }
 .sbar-tag { display: inline-flex; align-items: center; color: var(--warn); }
 
 /* tabs: an icon and a word each, in the dock; the open one is brighter and wears a bar along its top */
@@ -980,8 +979,8 @@ img { display: block; }
 .adv .topplays .play-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 
 /* replay bar */
-/* play, one play back, the slider under its count, one play on, exit: every button 44 px across and tall, the slider at
-   least 120 px long on a 360 px phone */
+/* play, one play back, the slider under its count, one play on: every button 44 px across and tall, the slider taking the
+   rest */
 .replay { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 4px; height: 50px; padding: 0 var(--gr) 0 var(--gl); border-bottom: 1px solid var(--line); }
 .replay-toggle, .replay-step { flex: none; width: 44px; height: 44px; text-align: center; box-shadow: inset 0 0 0 1px var(--line2); border-radius: 4px; }
 .replay-toggle { font-size: 14px; }
@@ -1015,6 +1014,20 @@ img { display: block; }
   font-size: 11.5px; letter-spacing: .02em; color: var(--tx2); text-align: center; white-space: nowrap;
 }
 .dock.has-tabs .dock-back::before { width: 10px; height: 10px; margin-left: 4px; }
+/* a final's Replay (Exit while it runs), the dock's one filled button, at its right end; the tabs share what's left by
+   the length of their words */
+.dock-act { flex: none; width: 66px; padding: 5px 6px 5px 3px; }
+.dock-act > span {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 100%; border-radius: 6px;
+  font: 700 12px/1 var(--disp); letter-spacing: .04em; text-transform: uppercase; color: var(--page); background: var(--tx);
+}
+.dock-act:hover > span { background: var(--tx2); }
+.dock-act.is-exit > span { color: var(--tx); background: none; box-shadow: inset 0 0 0 1.5px var(--tx3); }
+.act-play { height: 0; border: solid transparent; border-width: 7px 0 7px 12px; border-left-color: currentColor; margin-left: 3px; }
+.act-x { position: relative; width: 14px; height: 14px; }
+.act-x::before, .act-x::after { content: ""; position: absolute; left: 6px; top: -2px; width: 2px; height: 18px; background: currentColor; transform: rotate(45deg); }
+.act-x::after { transform: rotate(-45deg); }
+.has-act .tab { flex: 1 1 auto; }
 .dock-right { display: flex; align-items: center; }
 .dock-right .fresh { height: 44px; padding: 0 14px 0 13px; border-radius: 22px; font-size: 14px; }
 /* the top-bar pill looks small but takes a 44 px tap */
@@ -1101,6 +1114,8 @@ img { display: block; }
   .sbar-team.home { grid-template-columns: 1fr auto auto 24px; padding-right: 7px; }
   .clock { font-size: 17px; }
   .dock.has-tabs .dock-back { width: 50px; }
+  .dock-act { width: 56px; padding-right: 4px; }
+  .dock-act > span { font-size: 11.5px; letter-spacing: .01em; }
   .replay { gap: 3px; padding-inline: 8px; }
   .tab { font-size: 10.5px; letter-spacing: 0; }
   /* a glyph is enough for the look switch, and a gap to the average goes back under its number */
