@@ -119,7 +119,7 @@ export function Scoreboard() {
 
 // Tiles sit two to a row; an odd one out takes the whole row, so a group never leaves a hole (and a game that stands
 // alone in its slot, a Sunday or Monday night, gets the big tile).
-function Group({ title, games, underDay }: { title: string; games: EspnEvent[]; underDay?: boolean }) {
+export function Group({ title, games, underDay }: { title: string; games: EspnEvent[]; underDay?: boolean }) {
   if (!games.length) return null;
   return (
     <>

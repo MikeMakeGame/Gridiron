@@ -8,7 +8,7 @@ import { getBaselines, getEpTable } from '../espn/api';
 import { matchClips } from '../espn/clips';
 import { buildGame, firstSnap, periodLabel, type Game, type Play, type TeamInfo } from '../espn/model';
 import { NO_READ, readSummary, replayAt, type ModelRead, type ReplayKnown } from '../espn/read';
-import type { EspnSummary } from '../espn/types';
+import type { EspnScoreboard, EspnSummary } from '../espn/types';
 import { mergeAhead, type AheadSeen } from '../espn/ahead';
 import { DELAYED_MS, kickoffWait, KICKOFF_WINDOW_MS, PRE_MAX_WAIT_MS } from '../espn/cadence';
 import { DATA_SAVER_FACTOR } from '../hooks/poller';
@@ -48,7 +48,7 @@ import { wpStory } from '../stats/wpstory';
 import { Compare, TeamStats, type AvgCtx, type Line } from './TeamStats';
 import { ClipThumb, KeyPlays, StoryFilters } from './KeyPlays';
 import { Icon, type IconName } from './Icons';
-import { Footer } from './Scoreboard';
+import { Footer, Group } from './Scoreboard';
 
 type Tab = 'now' | 'story' | 'standouts' | 'stats' | 'players';
 const TABS: Tab[] = ['now', 'story', 'standouts', 'stats', 'players'];
@@ -536,6 +536,7 @@ export function GamePage({ id }: { id: string }) {
                     {live && <Earlier g={g} shown={ahead ? null : headline?.id ?? null} />}
                     <WpRow g={g} onOpen={() => pickTab('story')} />
                     {g.state !== 'pre' && <Glance g={g} onMore={() => pickTab('stats')} />}
+                    {live && replay == null && <AlsoLive board={sb.data} id={id} />}
                     {g.state === 'post' && clips.game.length > 0 && (
                       <div class="game-clips">
                         <h3 class="sub-title">Highlights</h3>
@@ -859,6 +860,18 @@ function Glance({ g, onMore }: { g: Game; onMore: () => void }) {
         <span class="sec-label">All team stats</span>
         <span class="chev" aria-hidden="true" />
       </button>
+    </div>
+  );
+}
+
+/** The day's other games in progress, one tap away without going back to the week. They come from the scoreboard this
+ *  page already polls for its timeouts, so they cost no request. */
+function AlsoLive({ board, id }: { board: EspnScoreboard | null; id: string }) {
+  const games = board?.events.filter((e) => e.id !== id && e.status.type.state === 'in') ?? [];
+  if (!games.length) return null;
+  return (
+    <div class="sb-list also-live">
+      <Group title="Also live" games={games} />
     </div>
   );
 }

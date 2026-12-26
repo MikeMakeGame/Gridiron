@@ -43,6 +43,7 @@ Team tiles wear the team's own colour: an element with `.has-fill` also carries 
   - `.preview` (before kickoff): the season `.cmp`, then a `.form-row` per team of its last five `.form-game` (`.is-w` / `.is-l` / `.is-t`).
   - `.jump-row`: a row that opens another tab (label, one-line answer, chevron). `.is-wp`: the answer under its label (`.jump-text`) and the game's line (`.spark`) beside them.
   - `.glance`: two `.cmp` rows from the Stats tab (total yards, time of possession; in a replay, success rate and explosive plays, counted from the plays so far). Its column heads are visually hidden: the score bar says whose side is whose.
+  - `.sb-list.also-live` (live, not in a replay): the day's other games in progress, as the scoreboard's own tiles under an `.sb-group` heading ("Also live").
   - `.game-clips` (a final with ESPN's game highlight): `h3.sub-title`, then `.game-clip` rows (an `a.clip` and its headline).
 - `h3.sub-title`: a heading inside a tab ("Key plays", "Drives", "How well they're playing").
 - Story tab (`.tabpane.is-story`): `.story` holds `.story-pin` (sticky under `.game-head`, whose height arrives as `--head-h` on `.app`) and the list.

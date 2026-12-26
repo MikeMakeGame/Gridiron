@@ -507,6 +507,7 @@ img { display: block; }
 /* two rows from Stats; the score bar above already says which side is whose */
 .glance .cmp-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .glance { position: relative; }
+.also-live { margin-top: 6px; } /* the day's other games, at the foot of a live one */
 .tabpane { padding: 14px var(--pad) 14px; }
 
 /* a final's score by quarter: the side that won a quarter brighter, the total the loudest */
@@ -1085,7 +1086,7 @@ img { display: block; }
   .cmp-v { flex-direction: column; gap: 4px; }
   .cmp-v.home { flex-direction: column; align-items: flex-end; }
   .situation { font-size: 31px; }
-  .view-scoreboard .sb-list { grid-template-columns: minmax(0, 1fr); }
+  .sb-list { grid-template-columns: minmax(0, 1fr); }
   .nums { grid-template-columns: 1fr 74px 74px; }
   .drive { grid-template-columns: 56px 1fr 58px; column-gap: 8px; }
   .pl-table td { font-size: 17px; }
