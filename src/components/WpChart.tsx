@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { Game } from '../espn/model';
 import { periodLabel } from '../espn/model';
 import { useWidth } from '../hooks/usePoll';
+import { useCut } from '../hooks/useCut';
 import { shortPlay, teamVars } from '../format';
 import { railMarks, type Moment } from '../stats/moments';
 import { favourite, wpStory } from '../stats/wpstory';
@@ -226,24 +227,16 @@ export function WpChart({
       {/* The picked play, or the game in one line and what a finger can do: always two lines tall, so a pick never moves
           the chart under it. */}
       <div class="wp-top">
-        <div class="wp-readout">
-          {sel ? (
-            <>
-              <b>
-                {periodLabel(sel.period)} {sel.clock}
-                {selWp != null && ` · ${favourite(g, selWp)}`}
-              </b>{' '}
-              {shortPlay(sel.text)}
-            </>
-          ) : (
-            <>
-              <b class="wp-story" title={story?.long}>
-                {story ? `${story.text}${done ? '' : ' to win'}` : 'Win probability appears after kickoff.'}
-              </b>
-              {story && <span class="wp-hint">Drag to read any play, pinch to zoom</span>}
-            </>
-          )}
-        </div>
+        {sel ? (
+          <Picked key={sel.id} when={`${periodLabel(sel.period)} ${sel.clock}${selWp != null ? ` · ${favourite(g, selWp)}` : ''}`} text={shortPlay(sel.text)} />
+        ) : (
+          <div class="wp-readout">
+            <b class="wp-story" title={story?.long}>
+              {story ? `${story.text}${done ? '' : ' to win'}` : 'Win probability appears after kickoff.'}
+            </b>
+            {story && <span class="wp-hint">Drag to read any play, pinch to zoom</span>}
+          </div>
+        )}
         {w > 0 && pts.length > 1 && (
           <button type="button" class="wp-zoom-btn" onClick={zoomButton} title={zoomed ? 'Show the whole game' : 'Zoom in on the picked play'}>
             {zoomed ? 'Full' : 'Zoom'}
@@ -355,6 +348,22 @@ export function WpChart({
       )}
       {/* No legend: the filter chips under the chart wear the same shapes. */}
     </div>
+  );
+}
+
+/** The picked play above the chart, two lines of it. When that isn't all of it, a tap opens the rest over the chart, so
+ *  the chart never moves. */
+function Picked({ when, text }: { when: string; text: string }) {
+  const [open, setOpen] = useState(false);
+  const [ref, cut] = useCut<HTMLSpanElement>(`${open}${when}${text}`);
+  const more = cut || open;
+  return (
+    <button type="button" class={`wp-readout${more ? ' is-cut' : ''}${open ? ' is-open' : ''}`} aria-expanded={open} disabled={!more} onClick={() => setOpen(!open)}>
+      <span class="wp-picked" ref={ref}>
+        <b>{when}</b> {text}
+      </span>
+      {more && <span class={`chev ${open ? 'is-up' : 'is-down'}`} aria-hidden="true" />}
+    </button>
   );
 }
 

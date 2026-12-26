@@ -5,10 +5,11 @@
 // Above the list, the filter chips; the chart and the chips stay pinned while the list scrolls under them.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
+import { useCut } from '../hooks/useCut';
 import type { Game, Play } from '../espn/model';
 import { periodLabel } from '../espn/model';
 import type { Clip } from '../espn/clips';
-import { GROUP_LABEL, GROUP_SHAPE, GROUPS, type MomentGroup, type StoryRow } from '../stats/moments';
+import { GROUP_LABEL, GROUP_SHAPE, GROUPS, type Moment, type MomentGroup, type StoryRow } from '../stats/moments';
 import { fillClass, shortPlay, teamVars } from '../format';
 import { WpDelta } from './Badges';
 import { drawable, Field } from './Field';
@@ -110,19 +111,7 @@ export function KeyPlays({
                 </span>
                 {m.score && <span class="kp-score">{m.score}</span>}
               </div>
-              {/* An injury or a flag riding on a play repeats none of it: its detail says what it needs. */}
-              {(m.detail || m.primary) && (
-                <div class="kp-text">
-                  {m.detail && <span class="kp-detail">{m.detail}</span>}
-                  {m.primary && (on ? m.play.text : shortPlay(m.play.text))}
-                </div>
-              )}
-              {/* A swing under 3 points is noise next to a score; the badge shows only when it says something. */}
-              {m.primary && (
-                <div class="kp-badges">
-                  <WpDelta g={g} p={m.play} min={0.03} />
-                </div>
-              )}
+              {(m.detail || m.primary) && <Told g={g} m={m} on={on} />}
             </div>
             {clip && <ClipThumb clip={clip} />}
             {on && drawn === m.play.id && m.primary && drawable(m.play) && <Field g={g} spot={null} play={m.play} />}
@@ -131,6 +120,25 @@ export function KeyPlays({
         );
       })}
     </ol>
+  );
+}
+
+/** What a row says under its head. An injury or a flag riding on a play repeats none of it: its detail says what it needs.
+ *  A text cut short wears a chevron, the sign that a tap on the row opens it. */
+function Told({ g, m, on }: { g: Game; m: Moment; on: boolean }) {
+  const [text, cut] = useCut<HTMLDivElement>(`${on}${m.detail}${m.play.text}`);
+  return (
+    <>
+      <div class="kp-text" ref={text}>
+        {m.detail && <span class="kp-detail">{m.detail}</span>}
+        {m.primary && (on ? m.play.text : shortPlay(m.play.text))}
+      </div>
+      {/* A swing under 3 points is noise next to a score; the badge shows only when it says something. */}
+      <div class="kp-badges">
+        {m.primary && <WpDelta g={g} p={m.play} min={0.03} />}
+        {cut && <span class="chev is-down" aria-hidden="true" />}
+      </div>
+    </>
   );
 }
 

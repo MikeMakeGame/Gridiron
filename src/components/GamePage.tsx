@@ -7,7 +7,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useErrorBoundary, useMemo, useRef, useState } from 'preact/hooks';
 import { getBaselines, getEpTable, SNAPSHOT } from '../espn/api';
 import { matchClips } from '../espn/clips';
-import { buildGame, firstSnap, periodLabel, type Drive, type Game, type TeamInfo } from '../espn/model';
+import { buildGame, firstSnap, periodLabel, type Drive, type Game, type Play, type TeamInfo } from '../espn/model';
 import { NO_READ, readSummary, replayAt, type ModelRead, type ReplayKnown } from '../espn/read';
 import type { EspnScoreboard, EspnSummary } from '../espn/types';
 import { mergeAhead, type AheadSeen } from '../espn/ahead';
@@ -31,6 +31,7 @@ import type { EpTable } from '../stats/ep';
 import { agoText, fillClass, pct, shortPlay, signed, smallLogo, teamVars } from '../format';
 import { browserDeps, isShortScreen, pinFits, useHeight, useNow, useScreenHeight } from '../hooks/usePoll';
 import { useGameFeed } from '../hooks/useGameFeed';
+import { useCut } from '../hooks/useCut';
 import { Fresh } from './Fresh';
 import { Logo } from './Logo';
 import { teamTap } from './teamTap';
@@ -1041,7 +1042,7 @@ function DriveLine({ g, d, left, children }: { g: Game; d: Drive | undefined; le
 /** How many of the drive's earlier snaps the Live tab lists: a glance back, not the whole drive (Story has that). */
 const EARLIER_MAX = 3;
 
-/** For a reader who looked away: the drive's snaps before the last play, newest first, one line each. `shown`: the play
+/** For a reader who looked away: the drive's snaps before the last play, newest first, one line each (a tap opens it). `shown`: the play
  *  the card above already tells (none of these, while the scoreboard is a snap ahead of the summary). */
 function Earlier({ d, shown }: { d: Drive | undefined; shown: string | null }) {
   const plays = (d?.plays ?? []).filter((p) => p.id !== shown && p.kind !== 'kick' && p.down > 0).slice(-EARLIER_MAX).reverse();
@@ -1051,15 +1052,26 @@ function Earlier({ d, shown }: { d: Drive | undefined; shown: string | null }) {
       <h3 class="sr">Earlier this drive</h3>
       <ol>
         {plays.map((p) => (
-          <li key={p.id} title={p.text}>
-            <b>{p.ddText}</b>
-            <span>{shortPlay(p.text)}</span>
-            {/* The line may be cut before it gets to the yards; a play a flag wiped out gained none. */}
-            {!p.noPlay && <em>{signed(p.yards, 0)}</em>}
-          </li>
+          <EarlierPlay key={p.id} p={p} />
         ))}
       </ol>
     </div>
+  );
+}
+
+function EarlierPlay({ p }: { p: Play }) {
+  const [open, setOpen] = useState(false);
+  const [ref, cut] = useCut<HTMLSpanElement>(`${open}${p.text}`);
+  return (
+    <li>
+      <button type="button" class={open ? 'is-open' : ''} aria-expanded={open} disabled={!cut && !open} onClick={() => setOpen(!open)}>
+        <b>{p.ddText}</b>
+        <span ref={ref}>{shortPlay(p.text)}</span>
+        {/* The line may be cut before it gets to the yards; a play a flag wiped out gained none. */}
+        {!p.noPlay && <em>{signed(p.yards, 0)}</em>}
+        <i class={cut || open ? `chev ${open ? 'is-up' : 'is-down'}` : 'chev-room'} aria-hidden="true" />
+      </button>
+    </li>
   );
 }
 

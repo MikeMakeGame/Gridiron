@@ -1,8 +1,9 @@
 // The story's marks: each kind of event drawn as what happened, one set for the chart's rail, the list, the filter
 // chips and the drives. The outline alone tells them apart (nothing rests on colour):
 //   a disc is points ("TD" for a touchdown, goalposts for a field goal, a "2" for a safety or a two-point try),
-//   a rounded square is a lost ball, a stop sign is a stop on 4th down, a tag pointing on is a 4th down converted,
-//   and the rest are bare: bare goalposts with an X, a player going down, a punted ball, a flag, a cross, a bolt.
+//   a rounded square is a lost ball, a stop sign is a stop on 4th down, a tag pointing on is a 4th down converted, a tag
+//   pointing down a sack ("SK", as a box score has it),
+//   and the rest are bare: bare goalposts with an X, a punted ball, a flag, a cross, a bolt.
 // Drawn on a 24 x 24 grid in currentColor; `--mk-cut` is the colour that shows through a solid shape (styles.css sets
 // both, per kind and per look).
 import type { JSX } from 'preact';
@@ -116,13 +117,10 @@ const MARKS: Record<MomentKind, JSX.Element> = {
       <circle cx="7.4" cy="13.8" r="1.9" fill="currentColor" />
     </>
   ),
-  // The quarterback, knocked back off his feet.
   sack: (
     <>
-      <circle cx="4.7" cy="8.4" r="2.9" fill="currentColor" />
-      <path d="m8.4 11.4 5.4 3.3" stroke="currentColor" stroke-width="4.6" {...line} />
-      <path d="m13.8 14.6 4.4-4.4 3.2 2.4M13.8 14.8l5.8 1.9M9.4 10.8l3.4-5" stroke="currentColor" stroke-width="2.6" {...line} />
-      <path d="M2.6 21.6h18.8" stroke="currentColor" stroke-width="2.3" {...line} />
+      <path d="M3 1.8h18a2 2 0 0 1 2 2v11a2 2 0 0 1-.8 1.6l-9 6.3a2 2 0 0 1-2.4 0l-9-6.3a2 2 0 0 1-.8-1.6v-11a2 2 0 0 1 2-2Z" fill="currentColor" />
+      <path d="M10.4 7C9.4 5 4.8 5 4.8 7.7c0 3 5.8 1.7 5.8 4.7 0 2.8-4.9 2.8-6 .7M14 5.6v8.8M19 5.6l-4.9 4.9M15.7 9.2l3.6 5.2" stroke={CUT} stroke-width="2.2" {...line} />
     </>
   ),
   penalty: (

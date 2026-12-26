@@ -123,7 +123,7 @@ function Picture({ f, g, s, note }: { f: FieldView; g: Game; s: Scene | null; no
   return (
     <svg width={f.w} height={f.h} viewBox={`0 0 ${f.w} ${f.h}`}>
       <Defs id={id} f={f} />
-      <Ground f={f} g={g} id={id} red={red} />
+      <Ground f={f} g={g} id={id} red={red} ball={s?.ball ?? null} />
       <path class="fld-hash" d={HASHES.map((v) => Array.from({ length: 99 }, (_, i) => yardLine(f, i + 1, v - 0.014, v + 0.014)).join('')).join('')} />
       {s?.driveFrom != null && Math.abs(s.los - s.driveFrom) >= 1 && <DriveLane f={f} t={s.off} from={s.driveFrom} to={s.los} arrowsTo={s.path?.from ?? s.los} />}
       {s?.gain != null && <OverLine f={f} x={s.gain} kind="gain" />}
@@ -165,8 +165,9 @@ function Defs({ id, f }: { id: string; f: FieldView }) {
 }
 
 /** The grass, both end zones, the painted lines and the light on it all. `red`: the last 20 yards the offense is
- *  driving at, edged in red down both sidelines; once the ball is in it, the grass there turns red too. */
-function Ground({ f, g, id, red }: { f: FieldView; g: Game; id: string; red: { from: number; hot: boolean } | null }) {
+ *  driving at, edged in red down both sidelines; once the ball is in it, the grass there turns red too. `ball`: where the
+ *  ball lies, so an end zone's name can part round it. */
+function Ground({ f, g, id, red, ball }: { f: FieldView; g: Game; id: string; red: { from: number; hot: boolean } | null; ball: number | null }) {
   const [lx, ly] = f.pt(-11, 0);
   const [rx] = f.pt(111, 0);
   // Mown in five-yard bands, counted from the away goal line.
@@ -192,8 +193,8 @@ function Ground({ f, g, id, red }: { f: FieldView; g: Game; id: string; red: { f
       <EndZone f={f} t={g.home} side="home" />
       <path d={patch(f, -10, 110)} fill={`url(#${id}-light)`} />
       <path d={patch(f, 0, 100)} fill={`url(#${id}-near)`} />
-      <EndZoneWord f={f} t={g.away} side="away" />
-      <EndZoneWord f={f} t={g.home} side="home" />
+      <EndZoneWord f={f} t={g.away} side="away" ball={ball != null && ball < 0} />
+      <EndZoneWord f={f} t={g.home} side="home" ball={ball != null && ball > 100} />
       <path class="fld-yd" d={FIVES.map((x) => yardLine(f, x)).join('')} />
       <path class="fld-yd ten" d={TENS.map((x) => yardLine(f, x)).join('')} />
       <path class="fld-bounds" d={patch(f, -10, 110)} />
@@ -209,22 +210,26 @@ function EndZone({ f, t, side }: { f: FieldView; t: TeamInfo; side: 'home' | 'aw
   return <path class={`fld-ez${fillClass(t)}`} style={teamVars(t)} d={patch(f, endZoneAt(side), endZoneAt(side) + 10)} />;
 }
 
+/** The room a ball lying in the end zone takes out of the name painted there, px. */
+const BALL_GAP = 22;
+
 /** The team's name painted in its end zone, over the light so it stays bright. It fills the zone's length without
- *  running past it: a long name is set smaller. */
-function EndZoneWord({ f, t, side }: { f: FieldView; t: TeamInfo; side: 'home' | 'away' }) {
+ *  running past it: a long name is set smaller. With the `ball` lying in the zone, the name parts in the middle, so the
+ *  ball never sits on a letter. */
+function EndZoneWord({ f, t, side, ball }: { f: FieldView; t: TeamInfo; side: 'home' | 'away'; ball: boolean }) {
   const word = t.short.toUpperCase();
-  const size = Math.min(18, ((f.near - f.far) * 0.84) / (word.length * 0.6));
+  const length = (f.near - f.far) * 0.84;
+  const half = Math.ceil(word.length / 2);
+  const size = Math.min(18, ball ? (length - BALL_GAP) / 2 / (half * 0.6) : length / (word.length * 0.6));
+  const parts = ball ? ([[word.slice(0, half), -BALL_GAP / 2, 'end'], [word.slice(half), BALL_GAP / 2, 'start']] as const) : ([[word, 0, 'middle']] as const);
   return (
-    <text
-      class={`fld-ezword${fillClass(t)}`}
-      style={teamVars(t)}
-      transform={paintAlong(f, endZoneAt(side) + 5, side === 'away')}
-      font-size={size.toFixed(1)}
-      text-anchor="middle"
-      dominant-baseline="central"
-    >
-      {word}
-    </text>
+    <g class={`fld-ezword${fillClass(t)}`} style={teamVars(t)} transform={paintAlong(f, endZoneAt(side) + 5, side === 'away')} font-size={size.toFixed(1)}>
+      {parts.map(([text, x, anchor]) => (
+        <text key={anchor} x={x} text-anchor={anchor} dominant-baseline="central">
+          {text}
+        </text>
+      ))}
+    </g>
   );
 }
 
