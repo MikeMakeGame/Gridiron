@@ -81,8 +81,11 @@ function attempt<T>(what: string, fn: () => T, empty: T): T {
 
 // The tab lives in the link (#/g/<id>/stats), so a reload or a shared link opens where it was.
 function tabFromHash(): Tab | null {
-  const m = location.hash.match(/^#\/g\/\d+\/(\w+)/);
-  return m && (TABS as string[]).includes(m[1]) ? (m[1] as Tab) : null;
+  const t = location.hash.match(/^#\/g\/\d+\/(\w+)/)?.[1];
+  if (!t) return null;
+  // The first tab is `now` in a link, and is found by the names it wears too.
+  if (t === 'preview' || t === 'live' || t === 'final') return 'now';
+  return (TABS as string[]).includes(t) ? (t as Tab) : null;
 }
 
 export function GamePage({ id }: { id: string }) {
@@ -406,8 +409,9 @@ export function GamePage({ id }: { id: string }) {
         // Right after a score no ball is down: the page names the score, draws the play that made it and says what's next.
         const scored = live && !spot && !ahead ? justScored(g, events) : null;
         const scoredDrawn = !!scored && drawable(scored.play);
-        // ESPN's header can trail its own play by a look, so a score just made counts from its play.
-        const score = { away: ahead?.away ?? scored?.play.awayScore, home: ahead?.home ?? scored?.play.homeScore };
+        // ESPN's header can trail its own play by a look, so a score just made counts from its play, for the side that made it.
+        const made = (t: TeamInfo) => (scored?.teamId === t.id ? scored.play[t === g.home ? 'homeScore' : 'awayScore'] : undefined);
+        const score = { away: ahead?.away ?? made(g.away), home: ahead?.home ?? made(g.home) };
         const giveaways = turnoverCounts(g);
         const won = results(g);
         const possChip = possLeft != null && possLeft < 6 && (
