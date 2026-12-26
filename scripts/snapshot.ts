@@ -10,7 +10,7 @@ const weekArg = process.argv.indexOf('--week');
 const query = weekArg > 0 ? `?week=${process.argv[weekArg + 1]}&seasontype=2` : '';
 
 // Keys the app never reads; dropping them takes a summary from ~640 KB to a fraction of that.
-const DROP_TOP = ['news', 'article', 'videos', 'standings', 'injuries', 'againstTheSpread', 'leaders', 'broadcasts', 'gameInfo', 'odds', 'meta', 'format'];
+const DROP_TOP = ['news', 'article', 'videos', 'standings', 'againstTheSpread', 'leaders', 'broadcasts', 'odds', 'meta', 'format'];
 const DROP_PLAY = ['teamParticipants', 'participants', 'modified', 'mediaId', 'probability'];
 
 function slimSummary(s: any): any {
@@ -21,7 +21,12 @@ function slimSummary(s: any): any {
   slimPlays(s.scoringPlays ?? []);
   s.winprobability = s.winprobability?.map((w: any) => ({ playId: w.playId, homeWinPercentage: w.homeWinPercentage }));
   s.pickcenter = s.pickcenter?.slice(0, 1).map((p: any) => ({ details: p.details }));
-  for (const c of s.header?.competitions ?? []) delete c.broadcasts;
+  s.gameInfo = { venue: { fullName: s.gameInfo?.venue?.fullName } };
+  s.injuries = s.injuries?.map((t: any) => ({
+    team: { id: t.team.id },
+    injuries: t.injuries?.map((i: any) => ({ status: i.status, athlete: { shortName: i.athlete?.shortName, position: { abbreviation: i.athlete?.position?.abbreviation } }, details: { type: i.details?.type } })),
+  }));
+  for (const c of s.header?.competitions ?? []) c.broadcasts = c.broadcasts?.map((b: any) => ({ media: { shortName: b.media?.shortName } }));
   return s;
 }
 

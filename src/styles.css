@@ -521,8 +521,16 @@ img { display: block; }
 .linescore .ls-total { font-size: 21px; color: var(--tx2); background: var(--s1); }
 .linescore .is-winner .ls-total { color: var(--tx); font-weight: 700; }
 
-/* before kickoff: the season head to head, then each team's last five, oldest first */
+/* before kickoff: where to watch, the forecast, the injuries, the season head to head, each team's last five, oldest first */
 .preview .sub-title:first-child { margin-top: 2px; }
+.pre-where { margin-bottom: 7px; font: 500 15px/1.2 var(--disp); letter-spacing: .06em; color: var(--tx2); }
+.preview .jump-row { margin-top: 0; border-top: 0; }
+.preview .sb-wp { flex: 1; height: 8px; }
+.hurt { font: 500 15px/1.35 var(--disp); letter-spacing: .02em; color: var(--tx2); }
+.hurt b { font-weight: 700; color: var(--tx); }
+.hurt-k { font: 700 11.5px/1 var(--disp); letter-spacing: .1em; text-transform: uppercase; color: var(--warn); }
+.is-out .hurt-k { color: var(--bad); }
+.is-hurt .kp-team { align-self: start; margin-top: 1px; }
 .form-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 6px; }
 .form-row + .form-row { margin-top: 7px; }
 .form-row .kp-team { justify-self: start; }
@@ -1086,6 +1094,7 @@ img { display: block; }
   .cmp-v { flex-direction: column; gap: 4px; }
   .cmp-v.home { flex-direction: column; align-items: flex-end; }
   .situation { font-size: 31px; }
+  .form-game { padding-inline: 4px; column-gap: 3px; font-size: 12px; }
   .sb-list { grid-template-columns: minmax(0, 1fr); }
   .nums { grid-template-columns: 1fr 74px 74px; }
   .drive { grid-template-columns: 56px 1fr 58px; column-gap: 8px; }

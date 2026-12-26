@@ -66,7 +66,8 @@ export interface EspnCompetition {
   status: EspnStatus;
   situation?: EspnSituation;
   odds?: { details?: string; overUnder?: number }[];
-  broadcasts?: { names?: string[] }[];
+  /** The scoreboard names the channels in one entry; a summary's header sends one entry per channel (`media`). */
+  broadcasts?: { names?: string[]; media?: { shortName?: string } }[];
 }
 
 export interface EspnEvent {
@@ -166,6 +167,11 @@ export interface EspnSummary {
   scoringPlays?: EspnPlay[];
   /** Before kickoff: each team's last results, oldest first. */
   lastFiveGames?: { team: { id: string }; events?: { atVs?: string; score?: string; gameResult?: string; opponent?: { abbreviation?: string } }[] }[];
+  /** Before kickoff: each side's chance to win by ESPN's own model, in percent ("67.1"); a tie takes the rest. */
+  predictor?: { homeTeam?: { id: string; gameProjection?: string }; awayTeam?: { id: string; gameProjection?: string } };
+  /** Each team's newest injury news, five players at most. A healthy scratch is "Out" too, of type "Coach's Decision". */
+  injuries?: { team: { id: string }; injuries?: { status?: string; athlete?: { shortName?: string; position?: { abbreviation?: string } }; details?: { type?: string } }[] }[];
+  gameInfo?: { venue?: { fullName?: string } };
   situation?: EspnSituation;
   /** ESPN's highlight clips for the game. Not tied to play ids; see ../espn/clips. */
   videos?: EspnVideo[];

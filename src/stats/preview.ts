@@ -1,7 +1,22 @@
-// What ESPN's summary says about a game that hasn't started: each team's season averages per game (it sends them as
-// the box score until kickoff) and its last five results.
+// What ESPN's summary says about a game that hasn't started: where to watch it, who its model favours, each team's season
+// averages per game (it sends them as the box score until kickoff), its last five results and its injury news.
 import type { Game } from '../espn/model';
 import type { EspnSummary } from '../espn/types';
+
+/** Where to watch it and where it's played: "NFL Net · Lucas Oil Stadium"; '' when ESPN says neither. */
+export function whereText(s: EspnSummary | null): string {
+  const channels = (s?.header.competitions[0].broadcasts ?? []).flatMap((b) => b.media?.shortName ?? []);
+  return [[...new Set(channels)].join('/'), s?.gameInfo?.venue?.fullName].filter(Boolean).join(' · ');
+}
+
+/** The home side's chance to win by ESPN's own model (not a betting line), 0 to 1; null when it sends none. */
+export function forecast(s: EspnSummary | null, g: Game): number | null {
+  const sides = [s?.predictor?.awayTeam, s?.predictor?.homeTeam];
+  const chance = (id: string) => Number(sides.find((t) => t?.id === id)?.gameProjection);
+  const home = chance(g.home.id);
+  const all = home + chance(g.away.id);
+  return all > 0 ? home / all : null;
+}
 
 export interface SeasonRow {
   key: string;
@@ -45,6 +60,26 @@ export interface PastGame {
   opponent: string;
   /** The winner's points first, as ESPN writes it: "26-3". */
   score: string;
+}
+
+export interface Hurt {
+  name: string;
+  /** Position and what's hurt: "RB ankle". */
+  what: string;
+}
+
+/** The players a team's newest injury news rules out or puts in doubt. Healthy scratches, and players long gone on
+ *  injured reserve, are no news before a kickoff. */
+export function hurt(s: EspnSummary | null, teamId: string): { out: Hurt[]; doubt: Hurt[] } {
+  const res: { out: Hurt[]; doubt: Hurt[] } = { out: [], doubt: [] };
+  for (const i of s?.injuries?.find((t) => t.team.id === teamId)?.injuries ?? []) {
+    const list = i.status === 'Out' ? res.out : i.status === 'Doubtful' || i.status === 'Questionable' ? res.doubt : null;
+    const type = i.details?.type ?? '';
+    if (!list || !i.athlete?.shortName || /^coach/i.test(type)) continue;
+    // "J. Walley" as the play text writes it, "J.Walley"; "Knee - MCL" is a knee.
+    list.push({ name: i.athlete.shortName.replace('. ', '.'), what: [i.athlete.position?.abbreviation, type.split(' - ')[0].toLowerCase()].filter(Boolean).join(' ') });
+  }
+  return res;
 }
 
 /** A team's last results, oldest first; games ESPN sends without a result or an opponent are left out. */

@@ -40,7 +40,7 @@ Team tiles wear the team's own colour: an element with `.has-fill` also carries 
   - `.driveline`: "NYG drive · 6 plays · 41 yds", and in the 4th quarter a `.sit-extra` at its right end ("≈2 drives left, both teams").
   - `.earlier` (live): the drive's snaps before the last play, up to three, newest first: `b` the down and spot, `span` the play cut to one line, `em` its yards.
   - `.linescore` (a final): a table of the score by quarter; `.is-top` the side that won a quarter, `.is-winner` row, `.ls-total`.
-  - `.preview` (before kickoff): the season `.cmp`, then a `.form-row` per team of its last five `.form-game` (`.is-w` / `.is-l` / `.is-t`).
+  - `.preview` (before kickoff): `.pre-where` (channel and stadium), a still `.jump-row.is-wp` with ESPN's forecast and an `.sb-wp` bar, a `.form-row.is-hurt` per team of its injury news (`.hurt`: a line each for `.is-out` and for those in doubt, `.hurt-k` its label), the season `.cmp`, then a `.form-row` per team of its last five `.form-game` (`.is-w` / `.is-l` / `.is-t`). Whatever ESPN didn't send is left out.
   - `.jump-row`: a row that opens another tab (label, one-line answer, chevron). `.is-wp`: the answer under its label (`.jump-text`) and the game's line (`.spark`) beside them.
   - `.glance`: two `.cmp` rows from the Stats tab (total yards, time of possession; in a replay, success rate and explosive plays, counted from the plays so far). Its column heads are visually hidden: the score bar says whose side is whose.
   - `.sb-list.also-live` (live, not in a replay): the day's other games in progress, as the scoreboard's own tiles under an `.sb-group` heading ("Also live").

@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { shortPlay, signed } from '../src/format';
 import { buildGame, type Game, type Play } from '../src/espn/model';
-import { lastFive, seasonRows } from '../src/stats/preview';
+import { forecast, hurt, lastFive, seasonRows, whereText } from '../src/stats/preview';
 import { wpStory } from '../src/stats/wpstory';
 import type { EspnSummary } from '../src/espn/types';
 
@@ -109,5 +109,48 @@ describe('a game that has not started', () => {
     ]);
     expect(lastFive(s, '1')).toEqual([]);
     expect(lastFive(null, '1')).toEqual([]);
+  });
+
+  it('says where to watch it and where it is played, or nothing', () => {
+    const at = summary({ gameInfo: { venue: { fullName: 'Test Field' } } });
+    expect(whereText(at)).toBe('Test Field');
+    at.header.competitions[0].broadcasts = [{ media: { shortName: 'ONE' } }, { media: { shortName: 'TWO' } }, { media: { shortName: 'ONE' } }];
+    expect(whereText(at)).toBe('ONE/TWO · Test Field');
+    expect(whereText(summary())).toBe('');
+    expect(whereText(null)).toBe('');
+  });
+
+  it("reads ESPN's forecast by team, whichever side it lists it under, and none when a side is missing", () => {
+    const g = buildGame(s);
+    const sides = { homeTeam: { id: '2', gameProjection: '60' }, awayTeam: { id: '1', gameProjection: '39' } }; // the ids decide, not the keys
+    expect(forecast(summary({ predictor: sides }), g)).toBeCloseTo(39 / 99);
+    expect(forecast(summary({ predictor: { homeTeam: sides.homeTeam } }), g)).toBeNull();
+    expect(forecast(summary(), g)).toBeNull();
+  });
+
+  it('lists who is ruled out and who is in doubt, without healthy scratches or players on injured reserve', () => {
+    const player = (shortName: string, pos: string, status: string, type?: string) => ({ status, athlete: { shortName, position: { abbreviation: pos } }, details: { type } });
+    const n = summary({
+      injuries: [
+        {
+          team: { id: '2' },
+          injuries: [
+            player('R. Runner', 'RB', 'Out', 'Knee - MCL'),
+            player('S. Scratch', 'G', 'Out', "Coach's Decision"),
+            player('L.B. Backer Jr.', 'LB', 'Questionable', 'Neck'),
+            player('D. Doubt', 'WR', 'Doubtful'),
+            player('I. Reserve', 'CB', 'Injured Reserve', 'Hand'),
+          ],
+        },
+      ],
+    });
+    expect(hurt(n, '2')).toEqual({
+      out: [{ name: 'R.Runner', what: 'RB knee' }],
+      doubt: [
+        { name: 'L.B.Backer Jr.', what: 'LB neck' },
+        { name: 'D.Doubt', what: 'WR' },
+      ],
+    });
+    expect(hurt(n, '1')).toEqual({ out: [], doubt: [] });
   });
 });

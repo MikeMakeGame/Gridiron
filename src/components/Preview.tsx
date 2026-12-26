@@ -1,8 +1,9 @@
-// The game page before kickoff: how the two teams have played this season, head to head, and their last five results.
-// The score bar above already says who, when and the records.
+// The game page before kickoff: where to watch it, who ESPN's model favours, who is hurt, how the two teams have played
+// this season and their last five results. The score bar above already says who, when and the records.
 import type { Game } from '../espn/model';
 import type { EspnSummary } from '../espn/types';
-import { lastFive, seasonRows } from '../stats/preview';
+import { forecast, hurt, lastFive, seasonRows, whereText, type Hurt } from '../stats/preview';
+import { favourite } from '../stats/wpstory';
 import { fillClass, teamVars } from '../format';
 import { Compare } from './TeamStats';
 
@@ -12,7 +13,11 @@ export function Preview({ g, data }: { g: Game; data: EspnSummary | null }) {
   const rows = seasonRows(g);
   const form = [g.away, g.home].map((t) => ({ t, games: lastFive(data, t.id) }));
   const anyForm = form.some((f) => f.games.length > 0);
-  if (!rows.length && !anyForm) {
+  const news = [g.away, g.home].map((t) => ({ t, ...hurt(data, t.id) }));
+  const anyNews = news.some((n) => n.out.length + n.doubt.length > 0);
+  const where = whereText(data);
+  const wpHome = forecast(data, g);
+  if (!rows.length && !anyForm && !anyNews && wpHome == null) {
     return (
       <div class="lastplay">
         <div class="lp-label">Kickoff</div>
@@ -24,6 +29,36 @@ export function Preview({ g, data }: { g: Game; data: EspnSummary | null }) {
   }
   return (
     <div class="preview">
+      {where && <p class="pre-where">{where}</p>}
+      {wpHome != null && (
+        <div class="jump-row is-wp">
+          <span class="jump-text">
+            <span class="sec-label">ESPN's forecast</span>
+            <span class="sec-head">{favourite(g, wpHome)} to win</span>
+          </span>
+          <span class="sb-wp" aria-hidden="true">
+            <span class="sb-wp-away" style={{ ...teamVars(g.away), width: `${(1 - wpHome) * 100}%` }} />
+            <span class="sb-wp-home" style={{ ...teamVars(g.home), width: `${wpHome * 100}%` }} />
+          </span>
+        </div>
+      )}
+      {anyNews && (
+        <>
+          <h3 class="sub-title">Injury news</h3>
+          {news.map(({ t, out, doubt }) => (
+            <div class="form-row is-hurt" key={t.id}>
+              <span class={`kp-team${fillClass(t)}`} style={teamVars(t)}>
+                {t.abbr}
+              </span>
+              <div class="hurt">
+                <HurtList label="Out" list={out} />
+                <HurtList label="In doubt" list={doubt} />
+                {!out.length && !doubt.length && 'None listed'}
+              </div>
+            </div>
+          ))}
+        </>
+      )}
       {rows.length > 0 && (
         <>
           <h3 class="sub-title">Season, per game</h3>
@@ -52,5 +87,20 @@ export function Preview({ g, data }: { g: Game; data: EspnSummary | null }) {
         </>
       )}
     </div>
+  );
+}
+
+function HurtList({ label, list }: { label: string; list: Hurt[] }) {
+  if (!list.length) return null;
+  return (
+    <p class={label === 'Out' ? 'is-out' : ''}>
+      <span class="hurt-k">{label}</span>{' '}
+      {list.map((p, i) => (
+        <span key={p.name}>
+          {i > 0 && ', '}
+          <b>{p.name}</b> {p.what}
+        </span>
+      ))}
+    </p>
   );
 }
