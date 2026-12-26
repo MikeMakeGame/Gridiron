@@ -238,19 +238,30 @@ function teamGame(e: RawEvent, abbr: string): TeamGame {
   };
 }
 
+/** The bye. ESPN's own field can name a week the team plays in; then it's the one week with no game, if there is just one. */
+function byeWeek(said: number | undefined, games: TeamGame[]): number | null {
+  const weeks = new Set(games.filter((g) => g.seasonType === REGULAR).map((g) => g.week));
+  if (said == null || !weeks.has(said)) return said ?? null;
+  const last = Math.max(...weeks);
+  const free: number[] = [];
+  for (let w = Math.min(...weeks); w < last; w++) if (!weeks.has(w)) free.push(w);
+  return free.length === 1 ? free[0] : null;
+}
+
 /** One team's schedule, from ESPN's regular-season answer and (once the playoffs are on) its postseason one. */
 export function readSchedule(abbr: string, regular: unknown, post?: unknown): TeamSchedule {
   const r = regular as RawSchedule;
   if (!Array.isArray(r?.events)) throw new Error("ESPN sent a schedule we can't read");
   const p = post as RawSchedule | undefined;
   if (p && !Array.isArray(p.events)) throw new Error("ESPN sent a schedule we can't read");
+  const games = [...r.events, ...(p?.events ?? [])]
+    .map((e) => teamGame(e, abbr))
+    .sort((a, b) => a.seasonType - b.seasonType || a.week - b.week || a.date.localeCompare(b.date));
   return {
     season: r.requestedSeason?.year ?? r.season?.year ?? 0,
     now: r.season?.type ?? REGULAR,
-    bye: r.byeWeek ?? null,
-    games: [...r.events, ...(p?.events ?? [])]
-      .map((e) => teamGame(e, abbr))
-      .sort((a, b) => a.seasonType - b.seasonType || a.week - b.week || a.date.localeCompare(b.date)),
+    bye: byeWeek(r.byeWeek, games),
+    games,
   };
 }
 

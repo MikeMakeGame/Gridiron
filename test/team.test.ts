@@ -131,6 +131,14 @@ describe('the schedule', () => {
     expect(strip(readSchedule('DEN', answer([])))).toEqual([]);
   });
 
+  it('finds the bye itself when ESPN names a week with a game in it', () => {
+    // Weeks 7, 8, 9, 11, 18 are on the schedule. One gap is the bye; several can't say which.
+    expect(readSchedule('DEN', answer([...PLAYED, ...AHEAD], { byeWeek: 8 })).bye).toBeNull();
+    const oneGap = [7, 8, 9, 11].map((week) => ({ ...PLAYED[0], week }));
+    expect(readSchedule('DEN', answer(oneGap, { byeWeek: 8 })).bye).toBe(10);
+    expect(readSchedule('DEN', answer(oneGap, { byeWeek: 10 })).bye).toBe(10);
+  });
+
   it('knows a bye week from the week after it', () => {
     // Tuesday of the bye: the next game is 12 days off.
     expect(nextUp(s, NOW)).toMatchObject({ kind: 'next', bye: 10, game: { week: 11 } });
