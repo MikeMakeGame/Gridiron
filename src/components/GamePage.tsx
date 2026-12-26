@@ -393,7 +393,6 @@ export function GamePage({ id }: { id: string }) {
         const redZone = ahead ? ahead.redZone : !!sit?.redZone;
         const giveaways = turnoverCounts(g);
         const won = results(g);
-        const story = wpStory(g);
         const possChip = possLeft != null && possLeft < 6 && (
           <span class="sit-extra">
             <Icon name="clock" size={12} />
@@ -412,13 +411,14 @@ export function GamePage({ id }: { id: string }) {
               <header class="scorebar">
                 <TeamCell t={withScore(g.away, ahead?.away)} poss={poss === g.away.id} tos={sit?.awayTimeouts ?? null} giveaways={giveaways.away} pre={g.state === 'pre'} result={won.away} />
                 <div class="sbar-mid">
-                  <div class="clock">{g.clockText}</div>
+                  <div class={`clock${g.state === 'pre' ? ' is-pre' : ''}`}>{g.clockText}</div>
                   {/* the game's one action: refetch (live and before kickoff), or replay a final */}
                   {replay != null ? (
                     <span class="sbar-tag">Replay</span>
                   ) : canReplay ? (
                     <button class="sbar-act" onClick={() => (setReplay(1), setPlaying(true))} title="Replay this game play by play, as if live">
-                      ▶ Replay
+                      <span class="react-tri" aria-hidden="true" />
+                      Replay
                     </button>
                   ) : g.state !== 'post' ? (
                     pillAs(true)
@@ -533,17 +533,8 @@ export function GamePage({ id }: { id: string }) {
                         {headClip && <ClipThumb clip={headClip} />}
                       </div>
                     )}
-                    {live && <Earlier g={g} />}
-                    {story && (
-                      <button class="jump-row is-wp" onClick={() => pickTab('story')} title={story.long}>
-                        <span class="jump-text">
-                          <span class="sec-label">Win probability</span>
-                          <span class="sec-head">{story.text}</span>
-                        </span>
-                        <WpSpark g={g} />
-                        <span class="chev" aria-hidden="true" />
-                      </button>
-                    )}
+                    {live && <Earlier g={g} shown={ahead ? null : headline?.id ?? null} />}
+                    <WpRow g={g} onOpen={() => pickTab('story')} />
                     {g.state !== 'pre' && <Glance g={g} onMore={() => pickTab('stats')} />}
                     {g.state === 'post' && clips.game.length > 0 && (
                       <div class="game-clips">
@@ -776,6 +767,22 @@ function Dock({ children, tabs, replay }: { children?: ComponentChildren; tabs?:
   );
 }
 
+/** The row that opens Story: what the win probability says, and its line. */
+function WpRow({ g, onOpen }: { g: Game; onOpen: () => void }) {
+  const story = wpStory(g);
+  if (!story) return null;
+  return (
+    <button class="jump-row is-wp" onClick={onOpen} title={story.long}>
+      <span class="jump-text">
+        <span class="sec-label">Win probability</span>
+        <span class="sec-head">{story.text}</span>
+      </span>
+      <WpSpark g={g} />
+      <span class="chev" aria-hidden="true" />
+    </button>
+  );
+}
+
 /** The game's shape beside its one-line answer: the win-probability line, home on top. It stretches to the row. */
 function WpSpark({ g }: { g: Game }) {
   const pts = g.plays.filter((p) => p.wpHome != null);
@@ -943,10 +950,11 @@ function DriveLine({ g, spot, children }: { g: Game; spot: Spot; children?: Comp
 /** How many of the drive's earlier snaps the Live tab lists: a glance back, not the whole drive (Story has that). */
 const EARLIER_MAX = 3;
 
-/** For a reader who looked away: the live drive's snaps before the last play, newest first, one line each. */
-function Earlier({ g }: { g: Game }) {
+/** For a reader who looked away: the live drive's snaps before the last play, newest first, one line each. `shown`: the
+ *  play the card above already tells (none of these, while the scoreboard is a snap ahead of the summary). */
+function Earlier({ g, shown }: { g: Game; shown: string | null }) {
   const d = g.drives.find((x) => x.isLive);
-  const plays = (d?.plays ?? []).filter((p) => p.id !== g.lastPlay?.id && p.kind !== 'kick' && p.down > 0).slice(-EARLIER_MAX).reverse();
+  const plays = (d?.plays ?? []).filter((p) => p.id !== shown && p.kind !== 'kick' && p.down > 0).slice(-EARLIER_MAX).reverse();
   if (!plays.length) return null;
   return (
     <div class="earlier">

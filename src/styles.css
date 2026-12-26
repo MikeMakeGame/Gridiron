@@ -208,6 +208,9 @@ img { display: block; }
 .sb-status .icon { color: var(--tx3); }
 .sb-game.is-live .sb-status .icon { color: var(--live); }
 .sb-game.is-close .sb-status { color: var(--warn); }
+/* postponed or canceled: one long word where a time would be */
+.sb-game.is-final:not(.is-wide) .sb-side { width: 70px; }
+.sb-game.is-final:not(.is-wide) .sb-status { font-size: 13px; }
 .sb-sit, .sb-meta { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; font: 500 12px/1.1 var(--disp); letter-spacing: .04em; text-transform: uppercase; color: var(--tx2); }
 .is-wide .sb-sit, .is-wide .sb-meta { font-size: 13.5px; letter-spacing: .05em; }
 /* a live half-width tile: the clock left, the down & distance right, in one strip under the bands */
@@ -281,9 +284,10 @@ img { display: block; }
 .sbar-team.home .poss { grid-column: 1; }
 .sbar-mid { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 2px 0 0; }
 .clock { font-weight: 700; font-size: 20px; letter-spacing: .03em; text-transform: uppercase; line-height: 1; white-space: nowrap; }
+.clock.is-pre { font-size: 18px; letter-spacing: .02em; } /* a day and a time: "Sun 10:00 AM" */
 /* the pill, Replay, or the word for a replay: small to look at, the whole middle of the bar to tap */
 .sbar-mid .fresh, .sbar-act, .sbar-tag { position: relative; height: 20px; padding: 1px 8px 0; font: 700 11.5px/1 var(--disp); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
-.sbar-act { display: inline-flex; align-items: center; color: var(--tx); border-radius: 10px; box-shadow: inset 0 0 0 1px var(--tx3); }
+.sbar-act { display: inline-flex; align-items: center; gap: 5px; color: var(--tx); border-radius: 10px; box-shadow: inset 0 0 0 1px var(--tx3); }
 .sbar-act:hover { background: var(--s2); }
 .sbar-mid .fresh::after, .sbar-act::after { content: ""; position: absolute; inset: -32px -14px -8px; }
 .sbar-tag { display: inline-flex; align-items: center; color: var(--warn); }

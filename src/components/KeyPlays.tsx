@@ -105,10 +105,12 @@ export function KeyPlays({
                 {m.score && <span class="kp-score">{m.score}</span>}
               </div>
               {/* An injury or a flag riding on a play repeats none of it: its detail says what it needs. */}
-              <div class="kp-text">
-                {m.detail && <span class="kp-detail">{m.detail}</span>}
-                {m.primary && (on ? m.play.text : shortPlay(m.play.text))}
-              </div>
+              {(m.detail || m.primary) && (
+                <div class="kp-text">
+                  {m.detail && <span class="kp-detail">{m.detail}</span>}
+                  {m.primary && (on ? m.play.text : shortPlay(m.play.text))}
+                </div>
+              )}
               {/* A swing under 3 points is noise next to a score; the badge shows only when it says something. */}
               {m.primary && (
                 <div class="kp-badges">

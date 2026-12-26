@@ -39,7 +39,7 @@ export function WpChart({
   short?: boolean;
 }) {
   const [ref, w] = useWidth<HTMLDivElement>();
-  // The overview strip is narrower than the chart (the Zoom button sits beside it), so it measures itself.
+  // The overview strip is on the page only while zoomed, so it measures itself when it arrives.
   const [brushRef, bw] = useWidth<HTMLDivElement>();
   // On a short screen the pinned chart gives up height so the list under it keeps most of the screen.
   const H = short ? 58 : 84;
@@ -305,7 +305,7 @@ export function WpChart({
               {last && <circle class="wp-now" cx={x(last.gameSec)} cy={y(last.wpHome!)} r={4} />}
               {sel && <line class="wp-pick" x1={x(sel.gameSec)} x2={x(sel.gameSec)} y1={0} y2={H} />}
             </g>
-            <text class="wp-qlabel is-mid" {...midLabel()}>
+            <text class="wp-qlabel" {...midLabel()}>
               50%
             </text>
             <text class="wp-label home" x={4} y={14} style={teamVars(g.home)}>
