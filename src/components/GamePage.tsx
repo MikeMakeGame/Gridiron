@@ -409,6 +409,8 @@ export function GamePage({ id }: { id: string }) {
         // Right after a score no ball is down: the page names the score, draws the play that made it and says what's next.
         const scored = live && !spot && !ahead ? justScored(g, events) : null;
         const scoredDrawn = !!scored && drawable(scored.play);
+        // The drive the page is on: the live one, or the one a score just ended.
+        const drive = g.drives.find((d) => (scored ? d.plays.some((p) => p.id === scored.play.id) : d.isLive));
         // ESPN's header can trail its own play by a look, so a score just made counts from its play, for the side that made it.
         const made = (t: TeamInfo) => (scored?.teamId === t.id ? scored.play[t === g.home ? 'homeScore' : 'awayScore'] : undefined);
         const score = { away: ahead?.away ?? made(g.away), home: ahead?.home ?? made(g.home) };
@@ -540,9 +542,9 @@ export function GamePage({ id }: { id: string }) {
                       </div>
                     )}
                     {live && <Field g={g} spot={spot} note={fieldNote(g)} play={scoredDrawn ? scored?.play : undefined} withDrive />}
-                    {live && spot && <DriveLine g={g} d={g.drives.find((x) => x.isLive && x.teamId === spot.offenseId)} left={spot.ytg}>{possChip}</DriveLine>}
+                    {live && spot && <DriveLine g={g} d={drive?.teamId === spot.offenseId ? drive : undefined} left={spot.ytg}>{possChip}</DriveLine>}
                     {scoredDrawn && scored && (
-                      <DriveLine g={g} d={g.drives.find((x) => x.plays.some((p) => p.id === scored.play.id))} left={scored.kind === 'td' ? 0 : scored.play.ytg}>
+                      <DriveLine g={g} d={drive} left={scored.kind === 'td' ? 0 : scored.play.ytg}>
                         {possChip}
                       </DriveLine>
                     )}
@@ -572,7 +574,7 @@ export function GamePage({ id }: { id: string }) {
                         {headClip && <ClipThumb clip={headClip} />}
                       </div>
                     )}
-                    {live && <Earlier g={g} shown={ahead ? null : headline?.id ?? null} />}
+                    {live && <Earlier d={drive} shown={ahead ? null : headline?.id ?? null} />}
                     <WpRow g={g} onOpen={() => pickTab('story')} />
                     {g.state !== 'pre' && <Glance g={g} onMore={() => pickTab('stats')} />}
                     {live && replay == null && <AlsoLive board={sb.data} id={id} />}
@@ -1016,10 +1018,9 @@ function DriveLine({ g, d, left, children }: { g: Game; d: Drive | undefined; le
 /** How many of the drive's earlier snaps the Live tab lists: a glance back, not the whole drive (Story has that). */
 const EARLIER_MAX = 3;
 
-/** For a reader who looked away: the live drive's snaps before the last play, newest first, one line each. `shown`: the
- *  play the card above already tells (none of these, while the scoreboard is a snap ahead of the summary). */
-function Earlier({ g, shown }: { g: Game; shown: string | null }) {
-  const d = g.drives.find((x) => x.isLive);
+/** For a reader who looked away: the drive's snaps before the last play, newest first, one line each. `shown`: the play
+ *  the card above already tells (none of these, while the scoreboard is a snap ahead of the summary). */
+function Earlier({ d, shown }: { d: Drive | undefined; shown: string | null }) {
   const plays = (d?.plays ?? []).filter((p) => p.id !== shown && p.kind !== 'kick' && p.down > 0).slice(-EARLIER_MAX).reverse();
   if (!plays.length) return null;
   return (
