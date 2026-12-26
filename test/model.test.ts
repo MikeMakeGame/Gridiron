@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildGame } from '../src/espn/model';
 import { teamNumbers } from '../src/stats/live';
+import { moments } from '../src/stats/moments';
 import { epOf, type EpTable } from '../src/stats/ep';
 import type { EspnPlay, EspnSummary } from '../src/espn/types';
 
@@ -154,6 +155,30 @@ describe('buildGame play classification', () => {
     expect(p.epa).toBeCloseTo(epOf(EP, 1, 10, 30) - epOf(EP, 2, 8, 55), 6);
     expect(teamNumbers(g, g.home).epaPlays).toBe(1);
     expect(teamNumbers(g, g.home).plays).toBe(0); // not a snap that stood
+  });
+
+  it('counts a fumble lost on a punt return, which ESPN does not flag, against the returner', () => {
+    const g = buildGame(
+      summary([
+        play({
+          type: 'Fumble Recovery (Opponent)',
+          text: 'P.Unter punts 45 yards to AWY 16, Center-L.Snap. R.Eturner to AWY 33 for 17 yards (G.Unner). FUMBLES (G.Unner), RECOVERED by HOM-L.Snap at AWY 35.',
+          off: HOME,
+          down: 4,
+          dist: 6,
+          ytg: 61,
+          endOff: HOME,
+          endDown: 1,
+          endDist: 10,
+          endYtg: 35,
+        }),
+      ]),
+      { ep: EP },
+    );
+    expect(g.plays[0].turnover).toBe(true);
+    expect(teamNumbers(g, g.home).turnovers).toBe(0); // the punting team gave nothing away
+    const [m] = moments(g);
+    expect([m.kind, m.teamId, m.aboutId]).toEqual(['fumble', HOME, AWAY]);
   });
 
   it("doesn't charge a muffed punt to the punting team as its turnover", () => {

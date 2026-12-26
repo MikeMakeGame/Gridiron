@@ -446,8 +446,11 @@ export function buildGame(s: EspnSummary, opts: BuildOptions = {}): Game {
       // and the narrower set that counts for success, explosives and turnovers (the play stood).
       const attempt = (kind === 'pass' || kind === 'rush') && down > 0 && !isClockPlay(p);
       const scrimmage = attempt && !noPlay;
-      // ESPN's flag misses some fumbles; a 4th-down possession change is a turnover on downs, not a giveaway.
-      const turnover = !!p.isTurnover || (scrimmage && down !== 4 && endTeamId !== offenseId && offPts <= 0);
+      // ESPN's flag misses some fumbles; a 4th-down possession change is a turnover on downs, not a giveaway. A kick's
+      // returner who fumbles it back leaves the ball with the side that kicked it, so no change of hands shows there:
+      // ESPN's own play type says it (its box score counts these; seen in two of the four finals checked, 2026 week 16).
+      const fumbledBack = !noPlay && /^fumble recovery \(opponent\)$/i.test(p.type?.text ?? '');
+      const turnover = !!p.isTurnover || fumbledBack || (scrimmage && down !== 4 && endTeamId !== offenseId && offPts <= 0);
       const td = scrimmage && offPts >= 6;
       const wp = wpById.get(p.id) ?? null;
       const wpDelta = wp != null && prevWp != null ? wp - prevWp : 0;
