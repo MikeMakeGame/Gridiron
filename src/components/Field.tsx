@@ -2,8 +2,8 @@
 // scorebar reads. On the grass: the red zone the offense is driving at, the drive so far, the line of scrimmage (blue)
 // and the line to gain (yellow), the last snap's path (a throw flies, a run stays down) and the ball. Every one of them
 // is placed by the same projection as the yard lines (../field/view), so the picture is as exact as a flat one.
-// It also draws one finished play, from its snap to where it ended: a final's play of the game, and a story event picked
-// from the list.
+// It also draws one finished play, from its snap to where it ended: a score just made, a final's play of the game, and a
+// story event picked from the list.
 // ESPN's yard lines count from the home goal line; here x counts from the away goal line (0) to the home one (100).
 import { firstSnap, type Game, type Play, type TeamInfo } from '../espn/model';
 import { useWidth } from '../hooks/usePoll';
@@ -52,9 +52,10 @@ const FAR_NUMBERS = 0.87;
 const HASHES = [0.44, 0.56];
 const POSTS = [0.4, 0.6] as const;
 
-export function Field({ g, spot, note, play }: { g: Game; spot: Spot | null; note?: string; play?: Play }) {
+/** `spot`: the ball now. `play`: a finished play to draw instead; `withDrive`: over the drive it ended. */
+export function Field({ g, spot, note, play, withDrive }: { g: Game; spot: Spot | null; note?: string; play?: Play; withDrive?: boolean }) {
   const [ref, w] = useWidth<HTMLDivElement>();
-  const scene = play ? playScene(g, play) : spot ? liveScene(g, spot) : null;
+  const scene = play ? playScene(g, play, withDrive) : spot ? liveScene(g, spot) : null;
   const label = play && scene ? playWords(g, scene) : spot && scene ? `${scene.off.abbr} ball, ${spotWords(g, scene.los)}` : note ?? 'Field';
   return (
     <div class="field" ref={ref} role="img" aria-label={label}>
@@ -93,7 +94,7 @@ export function drawable(p: Play): boolean {
 /** How the ball moved: a sack or a scramble stays on the ground, though ESPN files both under passes. */
 export const howMoved = (p: Play): PlayPath['how'] => (p.kind === 'fg' ? 'kick' : p.kind === 'pass' && !/sacked|scrambles/i.test(p.text) ? 'pass' : 'run');
 
-function playScene(g: Game, p: Play): Scene {
+function playScene(g: Game, p: Play, withDrive = false): Scene {
   const off = p.offenseId === g.home.id ? g.home : g.away;
   const dir = off === g.away ? 1 : -1;
   const los = clamp(spotX(g, p.offenseId, p.ytg));
@@ -101,13 +102,15 @@ function playScene(g: Game, p: Play): Scene {
   // A touchdown ends in the end zone, and a field goal at the posts on its back line.
   const to = p.kind === 'fg' ? goal + dir * 10 : p.offPts >= 6 ? goal + dir * 5 : clamp(los + dir * p.yards);
   const how = howMoved(p);
+  const drive = withDrive ? g.drives.find((d) => d.teamId === p.offenseId && d.plays.some((q) => q.id === p.id)) : null;
+  const first = drive ? firstSnap(drive) : null;
   // A kick leaves the ground about seven yards behind the snap.
   return {
     off,
     toRight: dir > 0,
     los,
     gain: how !== 'kick' && p.distance < p.ytg ? clamp(los + dir * p.distance) : null,
-    driveFrom: null,
+    driveFrom: first ? clamp(spotX(g, first.offenseId, first.ytg)) : null,
     path: { from: how === 'kick' ? los - dir * 7 : los, to, how },
     ball: to,
     hot: false,

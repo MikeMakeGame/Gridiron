@@ -366,6 +366,9 @@ img { display: block; }
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px;
 }
 .situation.is-redzone { color: var(--bad); }
+/* a score just made: its story mark, then who and what */
+.situation .mk { width: 28px; height: 28px; margin-right: -3px; }
+.situation .mk .mk-shape { width: 28px; height: 28px; }
 .sit-extra {
   display: inline-flex; align-items: center; gap: 5px;
   font: 700 12px/1 var(--disp); letter-spacing: .14em; padding: 5px 8px 4px; border: 1px solid currentColor; border-radius: 2px;

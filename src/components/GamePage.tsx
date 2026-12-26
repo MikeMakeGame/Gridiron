@@ -6,7 +6,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useErrorBoundary, useMemo, useRef, useState } from 'preact/hooks';
 import { getBaselines, getEpTable } from '../espn/api';
 import { matchClips } from '../espn/clips';
-import { buildGame, firstSnap, periodLabel, type Game, type Play, type TeamInfo } from '../espn/model';
+import { buildGame, firstSnap, periodLabel, type Drive, type Game, type Play, type TeamInfo } from '../espn/model';
 import { NO_READ, readSummary, replayAt, type ModelRead, type ReplayKnown } from '../espn/read';
 import type { EspnScoreboard, EspnSummary } from '../espn/types';
 import { mergeAhead, type AheadSeen } from '../espn/ahead';
@@ -14,7 +14,7 @@ import { DELAYED_MS, kickoffWait, KICKOFF_WINDOW_MS, PRE_MAX_WAIT_MS } from '../
 import { DATA_SAVER_FACTOR } from '../hooks/poller';
 import { nextCheckText } from '../fresh';
 import { biggestPlays, possessionsLeft, teamNumbers, type TeamNumbers } from '../stats/live';
-import { bigPlayIds, dividers, groupCounts, moments, storyRows, visibleMoments, type Moment, type StoryRow } from '../stats/moments';
+import { afterScore, bigPlayIds, dividers, groupCounts, moments, storyRows, visibleMoments, type Moment, type StoryRow } from '../stats/moments';
 import { useStoryFilters } from '../hooks/useStoryFilters';
 import { useReactions } from '../hooks/useReactions';
 import { REACTIONS_ON } from '../tuning';
@@ -47,6 +47,7 @@ import { Preview } from './Preview';
 import { wpStory } from '../stats/wpstory';
 import { Compare, TeamStats, type AvgCtx, type Line } from './TeamStats';
 import { ClipThumb, KeyPlays, StoryFilters } from './KeyPlays';
+import { StoryIcon } from './StoryIcons';
 import { Icon, type IconName } from './Icons';
 import { Footer, Group } from './Scoreboard';
 
@@ -402,6 +403,11 @@ export function GamePage({ id }: { id: string }) {
             : null;
         const sitText = ahead ? ahead.situation : sit?.text;
         const redZone = ahead ? ahead.redZone : !!sit?.redZone;
+        // Right after a score no ball is down: the page names the score, draws the play that made it and says what's next.
+        const scored = live && !spot && !ahead ? justScored(g, events) : null;
+        const scoredDrawn = !!scored && drawable(scored.play);
+        // ESPN's header can trail its own play by a look, so a score just made counts from its play.
+        const score = { away: ahead?.away ?? scored?.play.awayScore, home: ahead?.home ?? scored?.play.homeScore };
         const giveaways = turnoverCounts(g);
         const won = results(g);
         const possChip = possLeft != null && possLeft < 6 && (
@@ -420,7 +426,7 @@ export function GamePage({ id }: { id: string }) {
           >
             <div class="game-head" ref={headRef}>
               <header class="scorebar">
-                <TeamCell t={withScore(g.away, ahead?.away)} poss={poss === g.away.id} tos={sit?.awayTimeouts ?? null} giveaways={giveaways.away} pre={g.state === 'pre'} result={won.away} />
+                <TeamCell t={withScore(g.away, score.away)} poss={poss === g.away.id} tos={sit?.awayTimeouts ?? null} giveaways={giveaways.away} pre={g.state === 'pre'} result={won.away} />
                 <div class="sbar-mid">
                   <div class={`clock${g.state === 'pre' ? ' is-pre' : ''}`}>{g.clockText}</div>
                   {/* the game's one action: refetch (live and before kickoff), or replay a final */}
@@ -435,11 +441,11 @@ export function GamePage({ id }: { id: string }) {
                     pillAs(true)
                   ) : null}
                 </div>
-                <TeamCell t={withScore(g.home, ahead?.home)} poss={poss === g.home.id} tos={sit?.homeTimeouts ?? null} giveaways={giveaways.home} pre={g.state === 'pre'} result={won.home} />
+                <TeamCell t={withScore(g.home, score.home)} poss={poss === g.home.id} tos={sit?.homeTimeouts ?? null} giveaways={giveaways.home} pre={g.state === 'pre'} result={won.home} />
               </header>
               {/* A screen reader hears a score change as it lands; never in a replay, where every step would speak. */}
               <p class="sr" aria-live="polite">
-                {g.state !== 'pre' && replay == null ? scoreLine(withScore(g.away, ahead?.away), withScore(g.home, ahead?.home), g.state === 'post') : ''}
+                {g.state !== 'pre' && replay == null ? scoreLine(withScore(g.away, score.away), withScore(g.home, score.home), g.state === 'post') : ''}
               </p>
             </div>
             {/* The dock comes before the tab it opens, so a keyboard and a screen reader meet the tabs first; it is
@@ -516,8 +522,25 @@ export function GamePage({ id }: { id: string }) {
                         {!spot && possChip}
                       </div>
                     )}
-                    {live && <Field g={g} spot={spot} note={fieldNote(g)} />}
-                    {live && spot && <DriveLine g={g} spot={spot}>{possChip}</DriveLine>}
+                    {scored && (
+                      <div class="situation" style={teamVars(scored.teamId === g.home.id ? g.home : g.away)}>
+                        <span class={`mk mk-${scored.kind} is-static`} aria-hidden="true">
+                          <StoryIcon kind={scored.kind} />
+                        </span>
+                        <span class="sit-text">
+                          {scored.teamId === g.home.id ? g.home.abbr : g.away.abbr} {scored.label}
+                        </span>
+                        {/* On the field itself when there's no play to draw there; nothing follows a replay's last play. */}
+                        {scoredDrawn && !(replay != null && shownCut === full?.plays.length) && <span class="sit-extra">{afterScore(g.lastPlay)}</span>}
+                      </div>
+                    )}
+                    {live && <Field g={g} spot={spot} note={fieldNote(g)} play={scoredDrawn ? scored?.play : undefined} withDrive />}
+                    {live && spot && <DriveLine g={g} d={g.drives.find((x) => x.isLive && x.teamId === spot.offenseId)} left={spot.ytg}>{possChip}</DriveLine>}
+                    {scoredDrawn && scored && (
+                      <DriveLine g={g} d={g.drives.find((x) => x.plays.some((p) => p.id === scored.play.id))} left={scored.kind === 'td' ? 0 : scored.play.ytg}>
+                        {possChip}
+                      </DriveLine>
+                    )}
                     {ahead ? (
                       <div class="lastplay">
                         <div class="lp-label">
@@ -821,9 +844,19 @@ function tabLabel(t: Tab, g: Game): string {
 
 // What the field says when there's no ball on it.
 function fieldNote(g: Game): string | undefined {
+  return breakNote(g) ?? afterScore(g.lastPlay)?.toUpperCase();
+}
+
+function breakNote(g: Game): string | undefined {
   if (g.statusName === 'STATUS_HALFTIME') return 'HALFTIME';
   if (g.statusName === 'STATUS_END_PERIOD') return g.period >= 4 ? 'OVERTIME NEXT' : `END OF ${periodLabel(g.period)}`;
-  return g.lastPlay?.scoring ? 'KICKOFF NEXT' : undefined;
+  return undefined;
+}
+
+/** The score the game's last play made, until the next one lands; none once a quarter's end or halftime is what's on. */
+function justScored(g: Game, events: Moment[]): Moment | null {
+  if (!g.lastPlay?.scoring || breakNote(g)) return null;
+  return events.find((m) => m.primary && m.score != null && m.play.id === g.lastPlay!.id) ?? null;
 }
 
 // Giveaways so far. ESPN's box score is the truth, but in a replay it's the final one, so count the plays instead.
@@ -947,9 +980,8 @@ function TeamCell({ t, poss, tos, giveaways, pre, result }: { t: TeamInfo; poss:
 }
 
 // Under the field: the drive in words, since the field shows it in yards, then whatever else belongs on the line.
-// Yards count from the drive's first snap to the ball now, the same span the field draws.
-function DriveLine({ g, spot, children }: { g: Game; spot: Spot; children?: ComponentChildren }) {
-  const d = g.drives.find((x) => x.isLive && x.teamId === spot.offenseId);
+// Yards count from the drive's first snap to the ball now, the same span the field draws. `left`: yards to the goal.
+function DriveLine({ g, d, left, children }: { g: Game; d: Drive | undefined; left: number; children?: ComponentChildren }) {
   if (!d) return children ? <div class="driveline">{children}</div> : null;
   const t = d.teamId === g.home.id ? g.home : g.away;
   const first = firstSnap(d);
@@ -963,7 +995,7 @@ function DriveLine({ g, spot, children }: { g: Game; spot: Spot; children?: Comp
           <span>
             {snaps.length} play{snaps.length === 1 ? '' : 's'}
           </span>
-          <span>{Math.round(first.ytg - spot.ytg)} yds</span>
+          <span>{Math.round(first.ytg - left)} yds</span>
         </>
       ) : (
         <span>first snap next</span>

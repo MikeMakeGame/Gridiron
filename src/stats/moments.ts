@@ -358,6 +358,13 @@ export function playType(p: Play): string {
   return p.typeText || 'Play';
 }
 
+/** What follows a score: a touchdown's try, until ESPN adds how it went to the same play's text, then a kickoff.
+ *  Nothing after any other play. */
+export function afterScore(p: Play | null): string | undefined {
+  if (!p?.scoring) return undefined;
+  return /touchdown/i.test(p.text) && !/extra point|two-point|conversion/i.test(p.text) ? 'Extra point next' : 'Kickoff next';
+}
+
 export const MOMENT_LABEL: Record<MomentKind, string> = {
   td: 'Touchdown',
   fg: 'Field goal',

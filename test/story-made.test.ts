@@ -3,7 +3,7 @@
 // is absent). One row per kind of event; test/story.test.ts runs the same rules on ESPN's real text when it's there.
 import { describe, expect, it, vi } from 'vitest';
 import { buildGame } from '../src/espn/model';
-import { DEFAULT_GROUPS, dividers, groupCounts, moments, storyRows, visibleMoments, type Moment, type MomentKind } from '../src/stats/moments';
+import { afterScore, DEFAULT_GROUPS, dividers, groupCounts, moments, storyRows, visibleMoments, type Moment, type MomentKind } from '../src/stats/moments';
 import { AWAY, HOME, madeUpSummary, ROW } from './fixtures/story-made-up';
 
 const game = (upto?: number) => buildGame(madeUpSummary(), { upto });
@@ -50,6 +50,16 @@ describe('every kind of Story event, on made-up rows in ESPN’s format', () => 
     const [safety] = of(ms, ROW.safety);
     expect([safety.kind, safety.teamId]).toEqual(['safety', AWAY.id]);
     expect(safety.groups).toEqual(expect.arrayContaining(['scores', 'sacks']));
+  });
+
+  it('after a touchdown comes its try, until the text says how that went; after any other score, a kickoff', () => {
+    const td = of(ms, ROW.tdXpMissed)[0].play;
+    expect(afterScore(td)).toBe('Kickoff next');
+    expect(afterScore({ ...td, text: 'Q.Testman pass short left to W.Wideout for 11 yards, TOUCHDOWN.' })).toBe('Extra point next');
+    expect(afterScore(of(ms, ROW.tdTwoPointGood)[0].play)).toBe('Kickoff next');
+    expect(afterScore(of(ms, ROW.fgGood)[0].play)).toBe('Kickoff next');
+    expect(afterScore(of(ms, ROW.punt)[0].play)).toBeUndefined();
+    expect(afterScore(null)).toBeUndefined();
   });
 
   it('turnovers: an interception and a fumble, credited to the side that took the ball', () => {
