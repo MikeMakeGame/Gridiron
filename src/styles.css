@@ -287,7 +287,7 @@ img { display: block; }
 .sbar-mid { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 2px 0 0; }
 .clock { font-weight: 700; font-size: 20px; letter-spacing: .03em; text-transform: uppercase; line-height: 1; white-space: nowrap; }
 .clock.is-pre { font-size: 18px; letter-spacing: .02em; } /* a day and a time: "Sun 10:00 AM" */
-.sbar-mid .clock:only-child { font-size: 25px; } /* a final: nothing under it */
+.sbar-mid .clock:only-child { font-size: 25px; } /* a final in the offline copy: nothing under it */
 /* the pill, or the word for a replay: small to look at, the whole middle of the bar to tap */
 .sbar-mid .fresh, .sbar-tag { position: relative; height: 20px; padding: 1px 8px 0; font: 700 11.5px/1 var(--disp); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
 .sbar-mid .fresh::after { content: ""; position: absolute; inset: -32px -14px -8px; }

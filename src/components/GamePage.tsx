@@ -445,7 +445,8 @@ export function GamePage({ id }: { id: string }) {
                 <TeamCell t={withScore(g.away, score.away)} opens={replay == null} poss={poss === g.away.id} tos={sit?.awayTimeouts ?? null} giveaways={giveaways.away} pre={g.state === 'pre'} result={won.away} />
                 <div class="sbar-mid">
                   <div class={`clock${g.state === 'pre' ? ' is-pre' : ''}`}>{g.clockText}</div>
-                  {replay != null ? <span class="sbar-tag">Replay</span> : g.state !== 'post' ? pillAs(true) : null}
+                  {/* On a final too: it's the only way to ask again. The offline copy has nothing to ask. */}
+                  {replay != null ? <span class="sbar-tag">Replay</span> : g.state !== 'post' || !SNAPSHOT ? pillAs(true) : null}
                 </div>
                 <TeamCell t={withScore(g.home, score.home)} opens={replay == null} poss={poss === g.home.id} tos={sit?.homeTimeouts ?? null} giveaways={giveaways.home} pre={g.state === 'pre'} result={won.home} />
               </header>

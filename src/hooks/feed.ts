@@ -2,12 +2,13 @@
 // is tested with fake timers (test/feed.test.ts); ./useGameFeed is the Preact side.
 //
 // The summary leads. Its own data sets its schedule (../espn/cadence): before kickoff, one fetch armed at the kickoff
-// time, then the live cadence; nothing after the final. The scoreboard carries what the summary lacks while a game is
+// time, then the live cadence; after a final it saw come in, three more fetches for the last highlights, then nothing
+// (nothing at all on a game that was already over). The scoreboard carries what the summary lacks while a game is
 // on (timeouts, and each new snap 10-20 s early), so it runs exactly while the summary says the game is live: it starts
 // on the update that says the game is on, polls at the summary's cadence, and stops on the update that says it isn't.
 // One refresh (the pill) refreshes both; a returning tab wakes both; stop() stops both.
 import { Poller, waitMs, type NextPoll, type PollerDeps } from './poller';
-import { BREAK_MS, gameInterval } from '../espn/cadence';
+import { afterFinal, BREAK_MS, gameInterval } from '../espn/cadence';
 import type { EspnScoreboard, EspnSummary } from '../espn/types';
 
 /** How long an unreadable summary keeps the feed retrying at BREAK_MS on its own before the data's schedule rules. */
@@ -56,6 +57,9 @@ export class GameFeed {
   private stopped = false;
   private boardWarned: string | null = null;
   private unreadableSince: number | null = null;
+  private sawLive = false;
+  /** When this feed saw the game go from live to over; null on a game that was over when it was opened. */
+  private finalAt: number | null = null;
 
   constructor(
     private readonly o: GameFeedOptions,
@@ -65,6 +69,7 @@ export class GameFeed {
       {
         fetcher: (s) => o.getSummary(o.id, s),
         nextIn: (s) => {
+          this.noteFinal(s);
           const next = this.plan(s);
           return this.retrying() ? soonerThan(next, BREAK_MS) : next;
         },
@@ -128,9 +133,17 @@ export class GameFeed {
     }
   }
 
+  private noteFinal(s: EspnSummary): void {
+    const { state } = s.header.competitions[0].status.type;
+    if (state === 'in') this.sawLive = true;
+    if (state !== 'post') this.finalAt = null;
+    else if (this.sawLive) this.finalAt ??= this.d.now();
+  }
+
   /** The summary's own schedule (../espn/cadence), before any retrying. */
   private plan(s: EspnSummary): NextPoll {
     if (!this.o.polls) return null;
+    if (this.finalAt != null) return afterFinal(this.finalAt, this.d.now());
     const c = s.header.competitions[0];
     return gameInterval(c.status.type.state, c.status.type.name, c.date, this.d.now(), s.header.timeValid !== false && c.timeValid !== false);
   }

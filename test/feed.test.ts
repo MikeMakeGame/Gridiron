@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameFeed, UNREADABLE_RETRY_MS, type FeedState } from '../src/hooks/feed';
 import type { PollerDeps } from '../src/hooks/poller';
-import { BREAK_MS, KICKOFF_GRACE_MS } from '../src/espn/cadence';
+import { AFTER_FINAL_MS, BREAK_MS, KICKOFF_GRACE_MS } from '../src/espn/cadence';
 import type { EspnScoreboard, EspnSummary } from '../src/espn/types';
 
 const HOUR = 3_600_000;
@@ -117,12 +117,36 @@ describe('one feed per game', () => {
     feed.stop();
   });
 
-  it('both stop on the final', async () => {
+  it('after a final it saw come in, looks three more times for the last highlights, then stops', async () => {
     const { feed, calls } = setup((t) => (t >= 30_000 ? 'post' : 'in'));
     feed.start();
-    await vi.advanceTimersByTimeAsync(HOUR);
-    expect(calls.summary).toEqual([0, 15_000, 30_000]);
+    await vi.advanceTimersByTimeAsync(3 * HOUR);
+    expect(calls.summary).toEqual([0, 15_000, 30_000, ...AFTER_FINAL_MS.map((ms) => 30_000 + ms)]);
     expect(calls.board).toEqual([0, 15_000]); // stopped by the update that said final
+    expect(feed.current.summary.polling).toBe(false);
+    feed.stop();
+  });
+
+  it('a game that was over when it was opened is fetched once', async () => {
+    const { feed, calls } = setup(() => 'post');
+    feed.start();
+    await vi.advanceTimersByTimeAsync(3 * HOUR);
+    expect(calls.summary).toEqual([0]);
+    feed.stop();
+  });
+
+  it('a tab hidden after the final catches up with one fetch when it returns, not three', async () => {
+    const { feed, calls } = setup((t) => (t >= 30_000 ? 'post' : 'in'));
+    feed.start();
+    await vi.advanceTimersByTimeAsync(60_000);
+    hidden = true;
+    feed.visibilityChanged();
+    await vi.advanceTimersByTimeAsync(2 * HOUR);
+    expect(calls.summary).toHaveLength(3);
+    hidden = false;
+    feed.visibilityChanged();
+    await vi.advanceTimersByTimeAsync(20 * 60_000);
+    expect(calls.summary).toEqual([0, 15_000, 30_000, 2 * HOUR + 60_000]);
     feed.stop();
   });
 
