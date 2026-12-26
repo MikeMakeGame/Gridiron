@@ -436,7 +436,7 @@ img { display: block; }
   --paint: 255 255 255; --los: #4aa0ff; --los-edge: rgb(0 10 25 / .65); --fgain: #ffd23f;
 }
 :root[data-theme="day"] {
-  --gain: #a87b00; --turf: #3d8f48; --turf2: #348040; --redturf: #b8453b; --redturf2: #a83b32; --lit: .24; --dusk: .1;
+  --gain: #a87b00; --turf: #3d8f48; --turf2: #348040; --redturf: #b8453b; --redturf2: #a83b32; --lit: .24; --dusk: .13;
   --los: #0a3fb0; --los-edge: rgb(255 255 255 / .85); --fgain: #ffde3b;
 }
 .field { margin: 8px calc(-1 * var(--gr)) 0 calc(-1 * var(--gl)); }
@@ -457,7 +457,7 @@ img { display: block; }
 .fld-hash { stroke: rgb(var(--paint) / .42); stroke-width: .8; }
 .fld-goal { stroke: #fff; stroke-width: 2.4; }
 .fld-bounds { stroke: rgb(var(--paint) / .85); stroke-width: 2; stroke-linejoin: round; }
-.fld-num text { font: 700 15px var(--disp); fill: rgb(var(--paint) / .92); paint-order: stroke; stroke: var(--turf2); stroke-width: 2.5px; stroke-linejoin: round; }
+.fld-num text { font: 700 15px var(--disp); fill: #fff; paint-order: stroke; stroke: var(--turf2); stroke-width: 2.5px; stroke-linejoin: round; }
 .fld-num.is-far text { fill: rgb(var(--paint) / .4); stroke: none; }
 .fld-ez { fill: var(--fill, var(--ta)); }
 .fld-ezword { font-family: var(--disp); font-weight: 700; letter-spacing: .1em; fill: var(--on-fill, var(--on-ta)); }
@@ -526,7 +526,7 @@ img { display: block; }
 .form-row .kp-team { justify-self: start; }
 .form-games { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
 .form-game { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 3px 5px; padding: 6px 6px 5px; background: var(--s1); border-top: 2px solid var(--line2); font: 500 13px/1 var(--disp); color: var(--tx); white-space: nowrap; }
-.form-game b { font-weight: 700; color: var(--tx3); }
+.form-game b { font-weight: 700; color: var(--tx2); }
 .form-game small { grid-column: 1 / -1; font-size: 12.5px; color: var(--tx2); }
 .form-game.is-w { border-top-color: var(--live); }
 .form-game.is-w b { color: var(--live); }
