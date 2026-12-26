@@ -1,6 +1,7 @@
 // A final's score by quarter, away over home as the score bar reads left to right.
 import { periodLabel, type Game } from '../espn/model';
 import { fillClass, teamVars } from '../format';
+import { teamTap } from './teamTap';
 
 let warnedNone = false;
 
@@ -15,7 +16,7 @@ export function LineScore({ g }: { g: Game }) {
   const row = (t: Game['away'], other: Game['away']) => (
     <tr class={t.score > other.score ? 'is-winner' : ''}>
       <th scope="row">
-        <span class={`kp-team${fillClass(t)}`} style={teamVars(t)}>
+        <span class={`kp-team${fillClass(t)}`} style={teamVars(t)} {...teamTap(t.abbr)}>
           {t.abbr}
         </span>
       </th>

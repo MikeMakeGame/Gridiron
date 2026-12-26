@@ -1,8 +1,14 @@
 /* The team page, and the tap on a team that opens it. Tokens, tiles and the head-to-head rows are ../styles.css's. */
 
-/* a team that opens its page: on a scoreboard band, the logo and letters, the band's full height and its left edge */
+/* a team that opens its page: on a scoreboard band, the logo and letters, the band's full height and its left edge (the
+   margins undo the band's own padding, per tile size) */
 [data-team] { cursor: pointer; }
-.sb-team .team-tap { display: flex; align-items: center; gap: 10px; align-self: stretch; margin: -7px -8px -7px -11px; padding: 7px 8px 7px 11px; }
+.sb-team .team-tap { --edge: 7px; display: flex; align-items: center; gap: inherit; align-self: stretch; margin: -3px -5px -5px calc(-1 * var(--edge)); padding: 3px 5px 5px var(--edge); }
+.is-wide .sb-team .team-tap { --edge: 11px; }
+@media (max-width: 380px) { .sb-game:not(.is-wide) .sb-team .team-tap { --edge: 5px; } }
+/* a chip is small to look at; where nothing else beside it takes a tap, it takes one from further out */
+:is(.linescore, .form-row) .kp-team[data-team] { position: relative; }
+:is(.linescore, .form-row) .kp-team[data-team]::after { content: ""; position: absolute; inset: -7px -8px; }
 @media (hover: hover) {
   .team-tap:hover .abbr, .sbar-team[data-team]:hover .abbr, .cmp-team[data-team]:hover, .kp-team[data-team]:hover, .so-team[data-team]:hover,
   .pl-team-name [data-team]:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
@@ -12,7 +18,7 @@
 .tm-head {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 14px; row-gap: 5px;
   margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr));
-  padding: calc(16px + env(safe-area-inset-top, 0px)) var(--gr) 18px var(--gl); border-bottom: 1px solid var(--line2);
+  padding: calc(10px + env(safe-area-inset-top, 0px)) var(--gr) 13px var(--gl); border-bottom: 1px solid var(--line2);
 }
 .tm-head.has-fill { background: var(--fill); color: var(--on-fill); box-shadow: inset 0 -4px 0 var(--fill2), inset 0 0 0 1px var(--tile-edge); }
 .tm-head .logo { width: 56px; height: 56px; grid-row: 1 / 3; }
@@ -22,13 +28,13 @@
 .tm-place { min-height: 1.15em; grid-column: 2; align-self: start; font: 500 15px/1.15 var(--disp); letter-spacing: .06em; }
 .tm-record { grid-column: 3; grid-row: 1 / 3; font: 700 42px/1 var(--disp); letter-spacing: -.01em; white-space: nowrap; }
 
-.tm-part > .sub-title { margin-top: 24px; }
+.tm-part > .sub-title { margin-top: 18px; }
 .tm-none { padding: 10px 0; font-size: 14px; line-height: 1.4; color: var(--tx2); }
 .tm-none.is-error { color: var(--warn); }
 
 /* the splits: eight small numbers, four across */
 .tm-recs { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; border-bottom: 1px solid var(--line2); }
-.tm-recs > div { padding: 11px 0 10px; }
+.tm-recs > div { padding: 9px 0 8px; }
 .tm-recs > div:nth-child(n + 5) { border-top: 1px solid var(--line); }
 .tm-recs dt { font: 500 12px/1 var(--disp); letter-spacing: .08em; text-transform: uppercase; color: var(--tx2); }
 .tm-recs dd { margin: 5px 0 0; font: 700 22px/1 var(--disp); letter-spacing: .02em; }

@@ -288,7 +288,7 @@ function Next({ s, abbr, clinch, standings }: { s: TeamSchedule; abbr: string; c
     <>
       <h2 class="sub-title">{title}</h2>
       <div inert={game.frozen === false}>
-        <GameCard e={asEvent(game, abbr, record)} />
+        <GameCard e={asEvent(game, abbr, record)} wide />
       </div>
     </>
   );
@@ -381,11 +381,13 @@ function Leaders({ groups }: { groups: LeaderGroup[] }) {
 
 function Dock({ children }: { children?: ComponentChildren }) {
   return (
-    <nav class="dock" aria-label="Team">
-      <button class="dock-back" onClick={leaveTeam}>
-        Back
-      </button>
-      <span class="dock-right">{children}</span>
-    </nav>
+    <div class="dock">
+      <nav class="dock-row" aria-label="Team">
+        <button class="dock-back" onClick={leaveTeam}>
+          Back
+        </button>
+        <span class="dock-right">{children}</span>
+      </nav>
+    </div>
   );
 }

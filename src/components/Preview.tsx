@@ -6,6 +6,7 @@ import { forecast, hurt, lastFive, seasonRows, whereText, type Hurt } from '../s
 import { favourite } from '../stats/wpstory';
 import { fillClass, teamVars } from '../format';
 import { Compare } from './TeamStats';
+import { teamTap } from './teamTap';
 
 const RESULT = { W: 'won', L: 'lost', T: 'tied' };
 
@@ -47,7 +48,7 @@ export function Preview({ g, data }: { g: Game; data: EspnSummary | null }) {
           <h3 class="sub-title">Injury news</h3>
           {news.map(({ t, out, doubt }) => (
             <div class="form-row is-hurt" key={t.id}>
-              <span class={`kp-team${fillClass(t)}`} style={teamVars(t)}>
+              <span class={`kp-team${fillClass(t)}`} style={teamVars(t)} {...teamTap(t.abbr)}>
                 {t.abbr}
               </span>
               <div class="hurt">
@@ -70,7 +71,7 @@ export function Preview({ g, data }: { g: Game; data: EspnSummary | null }) {
           <h3 class="sub-title">Last five</h3>
           {form.map(({ t, games }) => (
             <div class="form-row" key={t.id}>
-              <span class={`kp-team${fillClass(t)}`} style={teamVars(t)}>
+              <span class={`kp-team${fillClass(t)}`} style={teamVars(t)} {...teamTap(t.abbr)}>
                 {t.abbr}
               </span>
               <ol class="form-games">

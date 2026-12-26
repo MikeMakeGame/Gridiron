@@ -909,7 +909,9 @@ function Glance({ g, onMore }: { g: Game; onMore: () => void }) {
   if (!lines.length) return null;
   return (
     <div class="glance">
-      <Compare g={g} lines={lines} />
+      {/* The heads are for a screen reader only here, so they're given as words: a team tap nobody sees would still
+          take the keyboard. */}
+      <Compare g={g} lines={lines} heads={[g.away.abbr, g.home.abbr]} />
       <button class="jump-row is-small" onClick={onMore}>
         <span class="sec-label">All team stats</span>
         <span class="chev" aria-hidden="true" />

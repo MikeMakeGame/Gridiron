@@ -1,7 +1,11 @@
-// Every number and switch behind streamer reactions and the zoomable timeline, in one place. Older parts of the page
-// keep their constants beside the code that reads them (SWING in ./stats/moments, PIN_MAX_SHARE in ./hooks/usePoll);
-// these are new and live here so each open product call is one edit.
+// Every number and switch behind streamer reactions, the zoomable timeline and the team taps, in one place. Older parts
+// of the page keep their constants beside the code that reads them (SWING in ./stats/moments, PIN_MAX_SHARE in
+// ./hooks/usePoll); these are new and live here so each open product call is one edit.
 import type { MomentGroup } from './stats/moments';
+
+/** What a tap on a team's logo and letters opens on a game tile: that team's page, or the game like the rest of the
+ *  tile. Every other place that names a team opens its page either way. */
+export const TILE_LOGO_OPENS: 'team' | 'game' = 'team';
 
 /** Streamer reactions embed YouTube's player (youtube-nocookie.com) and ask YouTube's oEmbed for a
  *  pasted link's title, and nothing loads from either until the viewer taps. False takes the whole feature off the

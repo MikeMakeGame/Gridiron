@@ -15,6 +15,7 @@ import { setTheme, useTheme, type Theme } from '../theme';
 import { Fold } from './Fold';
 import { Icon } from './Icons';
 import { useKeys } from '../hooks/useKeys';
+import { TILE_LOGO_OPENS } from '../tuning';
 
 // Poll only while a listed game is live (see ../espn/cadence); otherwise one fetch, and the pill refetches on a tap.
 const nextIn = (sb: EspnScoreboard): NextPoll => (SNAPSHOT ? null : boardInterval(sb));
@@ -229,8 +230,8 @@ function TeamRow({ t, showScore, poss, winner }: { t: TeamInfo; showScore: boole
   const res = winner ? (winner === t.id ? ' is-winner' : ' is-loser') : '';
   return (
     <div class={`sb-team${res}${fillClass(t)}`} style={teamVars(t)}>
-      {/* The logo and the letters open the team's page; the rest of the tile opens the game. */}
-      <span class="team-tap" {...teamTap(t.abbr)}>
+      {/* The logo and the letters open the team's page (../tuning); the rest of the tile opens the game. */}
+      <span class="team-tap" {...(TILE_LOGO_OPENS === 'team' ? teamTap(t.abbr) : {})}>
         {t.logo && <Logo src={smallLogo(t.logo)} abbr={t.abbr} size={28} on={t.fill?.logo} />}
         <span class="abbr">{t.abbr}</span>
       </span>
