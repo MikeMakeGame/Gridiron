@@ -378,7 +378,8 @@ img { display: block; }
   margin-top: 12px; padding: 11px 0 12px 13px; border-left: 3px solid var(--tx); background: linear-gradient(90deg, var(--s1), transparent);
 }
 .lastplay:first-child { margin-top: 0; }
-.lastplay .clip { grid-column: 1 / -1; grid-row: 3; justify-self: start; margin-top: 4px; }
+.lastplay .clip { grid-column: 2; grid-row: 2; justify-self: end; margin-top: 3px; }
+.lastplay:has(.clip) .lp-text { grid-column: 1; }
 .lp-label { grid-column: 1; grid-row: 1; align-self: center; font: 700 12px/1 var(--disp); letter-spacing: .18em; text-transform: uppercase; color: var(--tx2); }
 .lp-text { grid-column: 1 / -1; grid-row: 2; font-size: 16.5px; line-height: 1.33; font-weight: 400; }
 .lastplay .play-badges { grid-column: 2; grid-row: 1; flex-direction: row-reverse; align-items: center; gap: 10px; }
@@ -628,7 +629,14 @@ img { display: block; }
   display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: start;
   padding: 9px 0 9px 5px; border-bottom: 1px solid var(--line); cursor: pointer;
 }
-.kp > .clip { margin-left: 10px; }
+/* beside a highlight clip the text is narrow: what it was on one line, then the time, the score and the swing together,
+   and the play's text under them at the full width that's left */
+.kp > .clip { width: 88px; height: 50px; margin-left: 10px; }
+.kp:has(> .clip) .kp-head::before { content: ""; order: 1; flex-basis: 100%; margin-top: -4px; }
+.kp:has(> .clip) :is(.kp-when, .kp-score) { order: 2; margin-left: 0; }
+.kp:has(> .clip) .kp-badges { grid-row: 1; align-self: end; }
+.kp:has(> .clip) .kp-head { grid-row: 1; }
+.kp:has(> .clip) .kp-text { grid-column: 1 / -1; }
 .kp:hover { background: var(--s1); }
 .kp.is-sel { background: var(--s1); box-shadow: inset 3px 0 0 var(--ta); }
 /* the list has room for a bigger mark than the rail; it hangs from the row's first line */
