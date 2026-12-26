@@ -111,6 +111,12 @@ export class GameFeed {
     this.board?.visibilityChanged();
   }
 
+  /** Call when the network is back: whichever of the two was failing tries again now. */
+  online(): void {
+    this.summary.online();
+    this.board?.online();
+  }
+
   /**
    * The page's model couldn't read the newest summary (since `since`), or can again (null). While it can't, the summary
    * is fetched at least every BREAK_MS for UNREADABLE_RETRY_MS, even when the unreadable answer says the game is over

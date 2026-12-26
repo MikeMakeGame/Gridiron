@@ -21,13 +21,18 @@ export const browserDeps: PollerDeps = {
   saveData: () => !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData,
 };
 
-/** Tells a poller (or a game's feed) when the reader is back at the tab; returns the way to stop telling it. The
- *  offline copy has nothing newer to ask for, so there it does nothing. */
-export function wakes(p: { visibilityChanged(): void }): () => void {
+/** Tells a poller (or a game's feed) when the reader is back at the tab and when the network is back; returns the way
+ *  to stop telling it. The offline copy has nothing newer to ask for, so there it does nothing. */
+export function wakes(p: { visibilityChanged(): void; online(): void }): () => void {
   if (SNAPSHOT) return () => {};
   const onVis = () => p.visibilityChanged();
+  const onLine = () => p.online();
   document.addEventListener('visibilitychange', onVis);
-  return () => document.removeEventListener('visibilitychange', onVis);
+  window.addEventListener('online', onLine);
+  return () => {
+    document.removeEventListener('visibilitychange', onVis);
+    window.removeEventListener('online', onLine);
+  };
 }
 
 /**

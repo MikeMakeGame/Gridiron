@@ -230,6 +230,52 @@ describe('Poller', () => {
     p.stop();
   });
 
+  describe('the network coming back', () => {
+    const lost = fail(new Error("Couldn't reach ESPN (offline?)"));
+    const gone = [ok('a'), lost, lost, lost, lost, lost];
+
+    it('tries at once after failures, however long the wait had grown, and a failure then starts the waits over', async () => {
+      const { p, rec } = setup<string>([...gone, lost, ok('b')], () => 15_000);
+      p.start();
+      await vi.advanceTimersByTimeAsync(300_000); // tries at 15, 30, 60, 120 and 240 s; the next is due at 540 s
+      expect(rec.calls).toEqual([0, 15_000, 30_000, 60_000, 120_000, 240_000]);
+      p.online(); // the radio isn't quite ready
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(rec.calls.slice(6)).toEqual([300_000, 315_000]);
+      expect(rec.data).toEqual(['a', 'b']);
+      p.stop();
+    });
+
+    it('leaves a poller that was doing fine on its schedule', async () => {
+      const { p, rec } = setup([ok('a')], () => 15_000);
+      p.start();
+      await vi.advanceTimersByTimeAsync(5_000);
+      p.online();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(rec.calls).toEqual([0, 15_000]);
+      p.stop();
+    });
+
+    it("doesn't jump ESPN's wait, and a hidden tab waits for its reader", async () => {
+      const { p, rec } = setup<string>([fail(new RetryAfterError('slow down', 120_000)), lost, ok('x')], () => 15_000);
+      p.start();
+      await vi.advanceTimersByTimeAsync(10_000);
+      p.online();
+      await vi.advanceTimersByTimeAsync(110_000);
+      expect(rec.calls).toEqual([0, 120_000]);
+      hidden = true;
+      p.visibilityChanged();
+      p.online();
+      await vi.advanceTimersByTimeAsync(3_000);
+      expect(rec.calls).toHaveLength(2);
+      hidden = false;
+      p.visibilityChanged();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(rec.calls).toEqual([0, 120_000, 123_000]);
+      p.stop();
+    });
+  });
+
   it("doesn't poll while the tab is hidden, and catches up when it's back", async () => {
     const { p, rec } = setup([ok('a'), ok('b')], () => 15_000);
     p.start();

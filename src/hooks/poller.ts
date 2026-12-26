@@ -133,6 +133,18 @@ export class Poller<T> {
     else this.arm(wait);
   }
 
+  /**
+   * Call when the network is back (the window's `online` event): a try that failed, or is still hanging, is made again
+   * now instead of at the end of a wait that has grown to minutes. One that went well keeps its schedule, a hidden tab
+   * waits for its reader, and ESPN's Retry-After still holds.
+   */
+  online(): void {
+    if (this.stopped || (!this.fails && !this.inflight)) return;
+    this.fails = 0;
+    if (this.d.hidden()) this.nextAt = this.d.now();
+    else this.refresh();
+  }
+
   /** When the next fetch is due, while one is armed (null while stopped, hidden or a request is out). */
   get due(): number | null {
     return this.timer != null ? this.nextAt : null;

@@ -1,6 +1,6 @@
 // The real game page, opened on made-up answers in ESPN's format (test/fixtures/page.ts is the little of a browser it
 // needs): its own wiring, which the parts' tests can't see.
-import { fire, page, place, settle, type El } from './fixtures/page';
+import { fire, page, place, settle, type El, type TinyEvent } from './fixtures/page';
 import { h, render } from 'preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GamePage } from '../src/components/GamePage';
@@ -48,6 +48,21 @@ afterEach(() => {
   page.doc.body.removeChild(root);
   vi.restoreAllMocks();
   vi.useRealTimers();
+});
+
+describe('the network', () => {
+  it('coming back makes a failed page ask again at once', async () => {
+    const online = globalThis.fetch;
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    await open(real(madeUpSummary()));
+    expect(root.querySelector('.error')?.text).toContain("Couldn't reach ESPN");
+    vi.stubGlobal('fetch', online);
+    page.win.hear({ type: 'online' } as TinyEvent);
+    await settle();
+    expect(root.querySelector('.clock')?.text).toBe('Final');
+  });
 });
 
 describe('a final', () => {
