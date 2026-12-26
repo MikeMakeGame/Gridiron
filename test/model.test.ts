@@ -205,6 +205,30 @@ describe('buildGame play classification', () => {
     expect(teamNumbers(g, g.away).turnovers).toBe(1);
   });
 
+  it('keeps a punt a punt, and the punter his punt, when ESPN types the row by the fumble on its return', () => {
+    const g = buildGame(
+      summary([
+        play({
+          type: 'Fumble Recovery (Opponent)',
+          text: 'P.Unter punts 56 yards to AWY 40, Center-L.Snap. R.Eturner to AWY 41 for 1 yard (G.Unner). FUMBLES (G.Unner), RECOVERED by HOM-C.Over at AWY 38.',
+          off: HOME,
+          down: 4,
+          dist: 6,
+          ytg: 96,
+          endOff: HOME,
+          endDown: 1,
+          endDist: 10,
+          endYtg: 38,
+        }),
+      ]),
+      { ep: EP },
+    );
+    expect(g.plays[0].kind).toBe('punt');
+    expect(playerLines(g).find((l) => l.name === 'P.Unter')!.punts).toBe(1);
+    expect(teamNumbers(g, g.away).turnovers).toBe(1);
+    expect(teamNumbers(g, g.home).turnovers).toBe(0);
+  });
+
   it('scores a safety as -2 points for the offense', () => {
     const g = buildGame(
       summary([

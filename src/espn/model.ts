@@ -298,6 +298,8 @@ function classify(p: EspnPlay): PlayKind {
   if (t.includes('pass') || t.includes('sack') || t.includes('interception')) return 'pass';
   if (t === 'rush' || t.includes('rushing')) return x.includes('scrambles') ? 'pass' : 'rush';
   if (t.includes('fumble') || t.includes('safety')) {
+    // A punt with a fumble on its return is still a punt: ESPN types the row by the fumble.
+    if (/\bpunts -?\d/.test(x)) return 'punt';
     if (/\bpunts?\b|kicks? \d|field goal/.test(x)) return 'other';
     if (/\bpass\b|sacked|scrambles/.test(x)) return 'pass';
     return 'rush';
