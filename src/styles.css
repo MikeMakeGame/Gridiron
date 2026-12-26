@@ -422,12 +422,6 @@ img { display: block; }
 .wp-line { fill: none; stroke: var(--tx); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .wp-now { fill: var(--tx); stroke: var(--tx); stroke-opacity: .5; stroke-width: 0; }
 .wp-label { font: 700 11px var(--disp); letter-spacing: .14em; fill: var(--ta); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
-.wp-now-label { --ta: var(--tc, #9aa3ad); } /* .wp-label takes the lifted accent from the shared rule at the top */
-@supports (color: oklch(from red l c h)) {
-  .wp-now-label { --ta: oklch(from var(--tc, #9aa3ad) var(--ta-ln, max(l, .64)) var(--ta-cn, calc(c * 1.35)) h); }
-  :root[data-theme="day"] .wp-now-label { --ta: oklch(from var(--tc, #5c6570) var(--ta-ld, min(l, .46)) var(--ta-cd, calc(c * 1.1)) h); }
-}
-.wp-now-label { font: 700 14px var(--disp); letter-spacing: .06em; fill: var(--ta); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
 .lp-age { color: var(--tx3); letter-spacing: .08em; }
 
 /* the field, edge to edge: lit grass under both looks (by night under floodlights, by day in the sun), white paint, the
@@ -824,12 +818,13 @@ img { display: block; }
 /* numbers ------------------------------------------------------------------- */
 .nums { display: grid; grid-template-columns: minmax(0, 1fr) minmax(84px, auto) minmax(84px, auto); column-gap: 0; } /* one rule per row */
 .nums-head, .nums-row { display: contents; }
-.nums-row > * { border-bottom: 1px solid var(--line); padding: 9px 0 8px; }
+.nums-row > * { border-bottom: 1px solid var(--line); padding: 8px 0 7px; }
+/* the name fills its cell, so its rule runs on into the numbers' */
 .nums .k {
-  grid-column: 1; align-self: center; font: 500 16px/1.2 var(--disp); letter-spacing: .05em; text-transform: uppercase; color: var(--tx2);
+  grid-column: 1; display: flex; align-items: center; font: 500 16px/1.2 var(--disp); letter-spacing: .05em; text-transform: uppercase; color: var(--tx2);
 }
 /* values stay bright; only the side a stat favours against steps back, so a tie or a neutral stat reads as neither lost */
-.nums .v { text-align: right; white-space: nowrap; font: 700 28px/1 var(--disp); color: var(--tx); padding-left: 14px; }
+.nums .v { text-align: right; white-space: nowrap; font: 700 23px/1 var(--disp); color: var(--tx); padding-left: 14px; }
 .nums .v.away { grid-column: 2; }
 .nums .v.home { grid-column: 3; }
 .nums-head .v { padding: 0 0 7px; margin-left: 14px; font: 700 17px/1 var(--disp); letter-spacing: .1em; color: var(--tx); border-bottom: 3px solid var(--ta); }
@@ -1080,7 +1075,6 @@ img { display: block; }
   .situation { font-size: 31px; }
   .view-scoreboard .sb-list { grid-template-columns: minmax(0, 1fr); }
   .nums { grid-template-columns: 1fr 74px 74px; }
-  .nums .v { font-size: 24px; }
   .drive { grid-template-columns: 56px 1fr 58px; column-gap: 8px; }
   .pl-table td { font-size: 17px; }
 }

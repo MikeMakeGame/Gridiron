@@ -575,8 +575,6 @@ export function GamePage({ id }: { id: string }) {
                         )}
                         <StoryFilters on={filters} counts={counts} onToggle={toggleFilter} />
                       </div>
-                      {/* The game itself, not a replay's cut of a final (which reads as 'in'). */}
-                      {REACTIONS_ON && full?.state === 'in' && <p class="react-live">Streamer reactions open once the game is final and the streams' VODs are up.</p>}
                       {storyProblem ? (
                         <p class="error">The story couldn't be read from ESPN's data.</p>
                       ) : (
@@ -591,6 +589,9 @@ export function GamePage({ id }: { id: string }) {
                           renderReact={(p) => <ReactButtons play={p} r={reactions} onGo={(v) => openReaction(p.id, v)} />}
                         />
                       )}
+                      {/* After the list, which is what a live game's reader came for. The game itself, not a replay's cut
+                          of a final (which reads as 'in'). */}
+                      {REACTIONS_ON && full?.state === 'in' && <p class="react-live">Streamer reactions open once the game is final and the streams' VODs are up.</p>}
                     </div>
                     {reactOn && (
                       <Fold

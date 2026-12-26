@@ -3,8 +3,12 @@ import { lineChroma, shownColor as shown, type LineLift, type Look, type TeamFil
 
 export const pct = (x: number | null | undefined, digits = 0) => (x == null ? '–' : `${(x * 100).toFixed(digits)}%`);
 export const num = (x: number | null | undefined, digits = 1) => (x == null ? '–' : x.toFixed(digits));
-export const signed = (x: number | null | undefined, digits = 2) =>
-  x == null ? '–' : `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x).toFixed(digits)}`;
+/** "+1.8", "−0.4", and no sign on what rounds to nothing ("0.00", never "−0.00"). */
+export const signed = (x: number | null | undefined, digits = 2) => {
+  if (x == null) return '–';
+  const n = Math.abs(x).toFixed(digits);
+  return `${Number(n) === 0 ? '' : x > 0 ? '+' : '−'}${n}`;
+};
 
 /** Every mark on a chart asks for its team's variables on every drag, so each colour's chroma is worked out once. */
 const chromas = new Map<string, number | null>();

@@ -1,7 +1,7 @@
 // The page's short lines, on invented teams and text in ESPN's format: a play's text cut down for a list, the game's
 // win probability in a few words, and what a game that hasn't started shows.
 import { describe, expect, it } from 'vitest';
-import { shortPlay } from '../src/format';
+import { shortPlay, signed } from '../src/format';
 import { buildGame, type Game, type Play } from '../src/espn/model';
 import { lastFive, seasonRows } from '../src/stats/preview';
 import { wpStory } from '../src/stats/wpstory';
@@ -25,6 +25,13 @@ describe('a play in a list', () => {
     ]) {
       expect(shortPlay(t)).toContain(t.split(', Center-')[0]);
     }
+  });
+});
+
+describe('a signed number', () => {
+  it('carries its sign, except when it rounds to nothing', () => {
+    expect([signed(1.84, 1), signed(-0.4, 1), signed(-11, 0), signed(0, 0), signed(null)]).toEqual(['+1.8', '−0.4', '−11', '0', '–']);
+    expect([signed(-0.001, 2), signed(0.004, 2)]).toEqual(['0.00', '0.00']);
   });
 });
 
