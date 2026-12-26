@@ -115,6 +115,12 @@ export function ageText(ms: number): string {
   return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h`;
 }
 
+/** A clip's length as m:ss, rounded to the second first so 59.6 s reads "1:00", never "0:60". */
+export function lengthText(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
 export function agoText(ms: number): string {
   return `${ageText(ms)} ago`;
 }
