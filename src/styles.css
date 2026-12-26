@@ -237,7 +237,7 @@ img { display: block; }
   margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr));
 }
 .game-head .scorebar { margin-inline: 0; }
-/* each half runs to its screen edge, in its team's fill when it has one; the clock and the game's one action sit between
+/* each half runs to its screen edge, in its team's fill when it has one; the clock and the freshness pill sit between
    them on the page, in a fixed width so a ticking clock never moves the halves. One row: the logo, the abbreviation
    (turnovers under it), the score (timeouts under it), the ball. The rows have fixed heights, so the two scores always
    share a line whatever each side has under it. */
