@@ -645,6 +645,7 @@ export function GamePage({ id }: { id: string }) {
                           selected={selected}
                           // The reaction player leaves no room for the picture; it comes back when the player closes.
                           drawn={react ? null : drawn}
+                          opens={replay == null}
                           onSelect={pick}
                           reactIds={reactIds}
                           renderReact={(p) => <ReactButtons play={p} r={reactions} onGo={(v) => openReaction(p.id, v)} />}
@@ -688,7 +689,7 @@ export function GamePage({ id }: { id: string }) {
               <TabGuard key="standouts" name="Standouts" retryKey={read.acceptedAt} polling={poll.polling}>
                 {() => (
                   <section class="tabpane" role="tabpanel">
-                    <Standouts g={g} base={base} epReady={!!ep} />
+                    <Standouts g={g} base={base} epReady={!!ep} opens={replay == null} />
                   </section>
                 )}
               </TabGuard>
@@ -703,7 +704,7 @@ export function GamePage({ id }: { id: string }) {
                     {g.plays.length > 0 && (
                       <>
                         <h3 class="sub-title">{g.truncated ? 'Through this play' : "How well they're playing"}</h3>
-                        <Numbers g={g} epReady={!!ep} avg={avg} />
+                        <Numbers g={g} epReady={!!ep} avg={avg} opens={replay == null} />
                       </>
                     )}
                     {/* A replay's box score is the finished game's, so it is never beside the replay's own numbers. */}

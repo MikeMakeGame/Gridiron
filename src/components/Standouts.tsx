@@ -12,7 +12,8 @@ import { teamTap } from './teamTap';
 
 let warnedNoEp = false;
 
-export function Standouts({ g, base, epReady }: { g: Game; base: Baselines | null; epReady: boolean }) {
+/** `opens`: whether a card's team opens that team's page (not in a replay: the page lists this game's result). */
+export function Standouts({ g, base, epReady, opens }: { g: Game; base: Baselines | null; epReady: boolean; opens: boolean }) {
   const final = g.state === 'post' && !g.truncated;
   const [adv, setAdv] = useState<AdvancedGame | null>(null);
   const [tip, toggleTip] = useTips();
@@ -38,8 +39,8 @@ export function Standouts({ g, base, epReady }: { g: Game; base: Baselines | nul
   const soFar = !final;
   return (
     <div class="standouts">
-      <Block title={soFar ? 'Good so far' : 'Good games'} tone="good" list={so.good} g={g} />
-      <Block title={soFar ? 'Rough so far' : 'Rough games'} tone="rough" list={so.rough} g={g} />
+      <Block title={soFar ? 'Good so far' : 'Good games'} tone="good" list={so.good} g={g} opens={opens} />
+      <Block title={soFar ? 'Rough so far' : 'Rough games'} tone="rough" list={so.rough} g={g} opens={opens} />
       <p class="sec-note">
         Ranked by{' '}
         <Term term="Impact" open={tip === 'Impact'} onToggle={() => toggleTip('Impact')}>
@@ -52,7 +53,7 @@ export function Standouts({ g, base, epReady }: { g: Game; base: Baselines | nul
   );
 }
 
-function Block({ title, tone, list, g }: { title: string; tone: 'good' | 'rough'; list: Standout[]; g: Game }) {
+function Block({ title, tone, list, g, opens }: { title: string; tone: 'good' | 'rough'; list: Standout[]; g: Game; opens: boolean }) {
   return (
     <section class={`so-block is-${tone}`}>
       <h3 class="sub-title">{title}</h3>
@@ -60,7 +61,7 @@ function Block({ title, tone, list, g }: { title: string; tone: 'good' | 'rough'
         <ol class="so-list">
           {list.map((s) => (
             <li class={`so-card is-${tone}${fillClass(s.team)}`} key={s.line.key} style={teamVars(s.team)}>
-              <span class="so-team" {...teamTap(s.team.abbr)}>
+              <span class="so-team" {...(opens ? teamTap(s.team.abbr) : {})}>
                 {s.team.abbr}
               </span>
               <span class="so-name">{s.line.name}</span>

@@ -35,7 +35,8 @@ const STAT: Record<string, StatKey> = {
   'Avg drive start': 'avgStart',
 };
 
-export function Numbers({ g, epReady, avg }: { g: Game; epReady: boolean; avg?: AvgCtx }) {
+/** `opens`: whether the column heads open their team's page (not in a replay: the page lists this game's result). */
+export function Numbers({ g, epReady, avg, opens }: { g: Game; epReady: boolean; avg?: AvgCtx; opens: boolean }) {
   const [cal, setCal] = useState<Calibration | null>(null);
   useEffect(() => {
     if (epReady) getCalibration().then(setCal);
@@ -75,7 +76,7 @@ export function Numbers({ g, epReady, avg }: { g: Game; epReady: boolean; avg?: 
   if (g.truncated) lines.push(puntsLine(g));
   return (
     <>
-      <Compare g={g} lines={lines} shown={g.truncated ? lines.length : 4} tips />
+      <Compare g={g} lines={lines} shown={g.truncated ? lines.length : 4} heads={opens ? undefined : [g.away.abbr, g.home.abbr]} tips />
       {epReady && cal && (
         <p class="sec-note">
           EPA is estimated live. Checked on {cal.games} games: within {cal.mae.toFixed(2)} of nflverse's by the final{halftime(cal)}.

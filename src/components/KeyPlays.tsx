@@ -23,6 +23,7 @@ export function KeyPlays({
   clips,
   selected,
   drawn,
+  opens,
   onSelect,
   reactIds,
   renderReact,
@@ -35,6 +36,8 @@ export function KeyPlays({
   selected: string | null;
   /** The play whose row shows it on the field: the picked one after a tap, none while a finger drags along the chart. */
   drawn: string | null;
+  /** Whether a tap on a row's team opens that team's page; not in a replay, whose ending that page gives away. */
+  opens: boolean;
   onSelect: (id: string | null) => void;
   /** Big moments with streamer reactions (./Reactions): the first row of each such play carries the ▶s. */
   reactIds?: Set<string>;
@@ -102,7 +105,7 @@ export function KeyPlays({
               <div class="kp-head">
                 {/* The team as a chip, so "NO" reads as New Orleans and never as "no highlight": the one the label is
                     about, whoever it helped. */}
-                <span class={`kp-team${fillClass(about)}`} {...teamTap(about.abbr)} tabIndex={-1}>
+                <span class={`kp-team${fillClass(about)}`} {...(opens ? { ...teamTap(about.abbr), tabIndex: -1 } : {})}>
                   {about.abbr}
                 </span>
                 <b class="kp-kind">{m.label}</b>

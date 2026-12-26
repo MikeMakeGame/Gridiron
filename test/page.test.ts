@@ -6,10 +6,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GamePage } from '../src/components/GamePage';
 import type { EspnSummary } from '../src/espn/types';
 import { isFinal } from '../src/espn/model';
+import type { EpTable } from '../src/stats/ep';
 import { madeUpSummary } from './fixtures/story-made-up';
 
 /** The made-up game between two real teams, so a tap on a team has a page to open. */
 const real = (s: EspnSummary): EspnSummary => JSON.parse(JSON.stringify(s).replaceAll('HOM', 'DEN').replaceAll('AWY', 'KC'));
+
+// A stand-in expected-points table: closer to the goal and earlier downs are worth more.
+const DIST = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16, 21];
+const EP: EpTable = { version: 1, built: 'test', seasons: [], distBuckets: DIST, ep: [0, 1, 2, 3].map((d) => DIST.map(() => Array.from({ length: 99 }, (_, y) => (99 - y) / 20 - d * 0.5))) };
 
 let root: El;
 let answer: EspnSummary;
@@ -39,6 +44,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async (url: string) => {
     asked.push(url);
     if (url.includes('/summary')) return new Response(JSON.stringify(answer));
+    if (url.includes('ep_table')) return new Response(JSON.stringify(EP));
     if (url.includes('/scoreboard')) return new Response(JSON.stringify({ events: [] }));
     return new Response('', { status: 404 });
   });
@@ -110,6 +116,29 @@ describe('a game called off', () => {
     expect(isFinal(status(madeUpSummary()))).toBe(true);
     expect(isFinal(status(calledOff('STATUS_POSTPONED', 'Postponed', 0)))).toBe(false);
     expect(isFinal(undefined)).toBe(false);
+  });
+});
+
+describe('a replay', () => {
+  it('has no way to a team’s page, which lists the result, outside a fold that says it gives away the ending', async () => {
+    await open(real(madeUpSummary()));
+    expect(root.querySelectorAll('.scorebar').flatMap((b) => b.querySelectorAll('[data-team]'))).toHaveLength(2);
+    await click('.dock-act');
+    const n = Number(root.querySelector('.replay-scrub')!.max);
+    for (const at of [n - 1, n]) {
+      const scrub = root.querySelector('.replay-scrub')!;
+      scrub.value = at;
+      fire(scrub, 'input');
+      await settle(50);
+      for (const [tab, has] of [['Story', '.kp-team'], ['Standouts', '.so-team'], ['Stats', '.cmp-team'], ['Players', '.cmp-team']]) {
+        fire(root.querySelectorAll('.tab').find((t) => t.text === tab)!, 'click');
+        await settle(50);
+        expect(root.querySelector(has), `${tab} at ${at}`).not.toBeNull();
+        // The box score's own heads come back with the last play, which has told the result.
+        const doors = root.querySelectorAll('[data-team]').filter((d) => !d.closest('.pl-team-name'));
+        expect(doors.map((d) => d.attrs.get('class')), `${tab} at ${at} of ${n}`).toEqual([]);
+      }
+    }
   });
 });
 
