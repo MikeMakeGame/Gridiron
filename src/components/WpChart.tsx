@@ -391,7 +391,7 @@ function Rail({
   const t = side === 'home' ? g.home : g.away;
   const about = (m: Moment) => (m.aboutId === g.home.id ? g.home.abbr : g.away.abbr);
   return (
-    <div class={`wp-rail is-${side}`} role="group" aria-label={`Went ${t.abbr}'s way`}>
+    <div class={`wp-rail is-${side}`} role="group" aria-label={`Key plays on ${t.abbr}'s side of the chart`}>
       {lane.map(({ m, px }) => (
         <button
           key={m.key}

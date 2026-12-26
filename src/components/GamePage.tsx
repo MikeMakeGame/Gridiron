@@ -27,7 +27,7 @@ import { Standouts } from './Standouts';
 import { Fold } from './Fold';
 import { compareRows, edge, type CompareRow } from '../stats/teamstats';
 import type { EpTable } from '../stats/ep';
-import { agoText, fillClass, pct, shortPlay, smallLogo, teamVars } from '../format';
+import { agoText, fillClass, pct, shortPlay, signed, smallLogo, teamVars } from '../format';
 import { browserDeps, isShortScreen, pinFits, useHeight, useNow, useScreenHeight } from '../hooks/usePoll';
 import { useGameFeed } from '../hooks/useGameFeed';
 import { Fresh } from './Fresh';
@@ -533,6 +533,7 @@ export function GamePage({ id }: { id: string }) {
                         {headClip && <ClipThumb clip={headClip} />}
                       </div>
                     )}
+                    {live && <Earlier g={g} />}
                     {story && (
                       <button class="jump-row is-wp" onClick={() => pickTab('story')} title={story.long}>
                         <span class="jump-text">
@@ -934,6 +935,31 @@ function DriveLine({ g, spot, children }: { g: Game; spot: Spot; children?: Comp
         <span>first snap next</span>
       )}
       {children}
+    </div>
+  );
+}
+
+/** How many of the drive's earlier snaps the Live tab lists: a glance back, not the whole drive (Story has that). */
+const EARLIER_MAX = 3;
+
+/** For a reader who looked away: the live drive's snaps before the last play, newest first, one line each. */
+function Earlier({ g }: { g: Game }) {
+  const d = g.drives.find((x) => x.isLive);
+  const plays = (d?.plays ?? []).filter((p) => p.id !== g.lastPlay?.id && p.kind !== 'kick' && p.down > 0).slice(-EARLIER_MAX).reverse();
+  if (!plays.length) return null;
+  return (
+    <div class="earlier">
+      <h3 class="sr">Earlier this drive</h3>
+      <ol>
+        {plays.map((p) => (
+          <li key={p.id} title={p.text}>
+            <b>{p.ddText}</b>
+            <span>{shortPlay(p.text)}</span>
+            {/* The line may be cut before it gets to the yards; a play a flag wiped out gained none. */}
+            {!p.noPlay && <em>{signed(p.yards, 0)}</em>}
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }
