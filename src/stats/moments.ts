@@ -2,7 +2,7 @@
 // anything that swung win probability by 10 points or more. Each event belongs to one or more filter groups; the
 // Story tab shows the groups the viewer has switched on, in the list and on the chart's marker rail.
 import type { Game, GameBreak, Play } from '../espn/model';
-import { lastRecovery, periodLabel, teamFromCode } from '../espn/model';
+import { clockSeconds, lastRecovery, periodLabel, teamFromCode } from '../espn/model';
 import { BIG_MOMENT_GROUPS } from '../tuning';
 
 export type MomentKind =
@@ -379,11 +379,29 @@ export function playType(p: Play): string {
   return p.typeText || 'Play';
 }
 
-/** What follows a score: a touchdown's try, until ESPN adds how it went to the same play's text, then a kickoff.
- *  Nothing after any other play. */
-export function afterScore(p: Play | null): string | undefined {
-  if (!p?.scoring) return undefined;
-  return /touchdown/i.test(p.text) && !/extra point|two-point|conversion/i.test(p.text) ? 'Extra point next' : 'Kickoff next';
+/** What follows the last play when it was a score: a touchdown's try, until ESPN adds how it went to the same play's
+ *  text, then a kickoff. Nothing after any other play, and nothing where the score may have ended the game: in overtime,
+ *  or with no time left in the 4th (only a side still behind or level gets its try then). ESPN takes a while to say
+ *  "final", and until it does the page must not promise more football. */
+export function afterScore(g: Pick<Game, 'home' | 'lastPlay'>): string | undefined {
+  const p = g.lastPlay;
+  if (!p?.scoring || p.period > 4) return undefined;
+  const tryNext = /touchdown/i.test(p.text) && !/extra point|two-point|conversion/i.test(p.text);
+  if (p.period === 4 && clockSeconds(p.clock) === 0) {
+    const homeScored = p.offPts >= p.defPts === (p.offenseId === g.home.id);
+    const lead = (p.homeScore - p.awayScore) * (homeScored ? 1 : -1);
+    return tryNext && lead <= 0 ? 'Extra point next' : undefined;
+  }
+  return tryNext ? 'Extra point next' : 'Kickoff next';
+}
+
+/** The pause the game is in, in a scoreboard's words; undefined while it's being played. The end of the 4th quarter
+ *  leads to overtime only on a level score, and so does the end of an overtime, in the playoffs. */
+export function breakNote(g: Pick<Game, 'statusName' | 'period' | 'seasonType' | 'home' | 'away'>): string | undefined {
+  if (g.statusName === 'STATUS_HALFTIME') return 'HALFTIME';
+  if (g.statusName !== 'STATUS_END_PERIOD') return undefined;
+  const more = g.home.score === g.away.score && (g.period === 4 || (g.period > 4 && g.seasonType === 3));
+  return more ? 'OVERTIME NEXT' : `END OF ${periodLabel(g.period)}`;
 }
 
 export const MOMENT_LABEL: Record<MomentKind, string> = {

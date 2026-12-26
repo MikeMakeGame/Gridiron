@@ -15,7 +15,7 @@ import { DELAYED_MS, kickoffWait, KICKOFF_WINDOW_MS, PRE_MAX_WAIT_MS } from '../
 import { DATA_SAVER_FACTOR } from '../hooks/poller';
 import { nextCheckText } from '../fresh';
 import { biggestPlays, possessionsLeft, teamNumbers, type TeamNumbers } from '../stats/live';
-import { afterScore, bigPlayIds, dividers, giveaways, groupCounts, moments, storyRows, visibleMoments, type Moment, type StoryRow } from '../stats/moments';
+import { afterScore, bigPlayIds, breakNote, dividers, giveaways, groupCounts, moments, storyRows, visibleMoments, type Moment, type StoryRow } from '../stats/moments';
 import { useStoryFilters } from '../hooks/useStoryFilters';
 import { useReactions } from '../hooks/useReactions';
 import { REACTIONS_ON } from '../tuning';
@@ -419,6 +419,8 @@ export function GamePage({ id }: { id: string }) {
         // Right after a score no ball is down: the page names the score, draws the play that made it and says what's next.
         const scored = live && !spot && !ahead ? justScored(g, events) : null;
         const scoredDrawn = !!scored && drawable(scored.play);
+        // On the field itself when there's no play to draw there; nothing follows a replay's last play.
+        const next = scoredDrawn && !(replay != null && shownCut === full?.plays.length) ? afterScore(g) : undefined;
         // The drive the page is on: the live one, or the one a score just ended.
         const drive = g.drives.find((d) => (scored ? d.plays.some((p) => p.id === scored.play.id) : d.isLive));
         // ESPN's header can trail its own play by a look, so a score just made counts from its play, for the side that made it.
@@ -562,8 +564,7 @@ export function GamePage({ id }: { id: string }) {
                         <span class="sit-text">
                           {scored.teamId === g.home.id ? g.home.abbr : g.away.abbr} {scored.label}
                         </span>
-                        {/* On the field itself when there's no play to draw there; nothing follows a replay's last play. */}
-                        {scoredDrawn && !(replay != null && shownCut === full?.plays.length) && <span class="sit-extra">{afterScore(g.lastPlay)}</span>}
+                        {next && <span class="sit-extra">{next}</span>}
                       </div>
                     )}
                     {live && <Field g={g} spot={spot} note={fieldNote(g)} play={scoredDrawn ? scored?.play : undefined} withDrive />}
@@ -883,13 +884,7 @@ function tabLabel(t: Tab, g: Game): string {
 
 // What the field says when there's no ball on it.
 function fieldNote(g: Game): string | undefined {
-  return breakNote(g) ?? afterScore(g.lastPlay)?.toUpperCase();
-}
-
-function breakNote(g: Game): string | undefined {
-  if (g.statusName === 'STATUS_HALFTIME') return 'HALFTIME';
-  if (g.statusName === 'STATUS_END_PERIOD') return g.period >= 4 ? 'OVERTIME NEXT' : `END OF ${periodLabel(g.period)}`;
-  return undefined;
+  return breakNote(g) ?? afterScore(g)?.toUpperCase();
 }
 
 /** The score the game's last play made, until the next one lands; none once a quarter's end or halftime is what's on. */

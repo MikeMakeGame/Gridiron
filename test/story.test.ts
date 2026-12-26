@@ -10,6 +10,7 @@ import {
   dividers,
   giveaways,
   groupCounts,
+  afterScore,
   injuriesIn,
   moments,
   parseFilters,
@@ -356,6 +357,10 @@ describe.skipIf(cached.length === 0)(`every cached game (${cached.length})`, () 
       }
     }
     expect(off.length, off.join('\n')).toBeLessThanOrEqual(Math.ceil(cached.length * 0.03));
+  });
+
+  it('promises nothing after the score that ended a game', () => {
+    for (const [file, s] of cached) expect(afterScore(buildGame(s)), file).toBeUndefined();
   });
 
   it('keeps every score on the rail at phone width', () => {

@@ -2,8 +2,8 @@
 // players and text, so it is committed and runs on CI, where ESPN's real play text, test/fixtures/espn-plays.json,
 // is absent). One row per kind of event; test/story.test.ts runs the same rules on ESPN's real text when it's there.
 import { describe, expect, it, vi } from 'vitest';
-import { buildGame } from '../src/espn/model';
-import { afterScore, DEFAULT_GROUPS, dividers, giveaways, groupCounts, moments, storyRows, visibleMoments, type Moment, type MomentKind } from '../src/stats/moments';
+import { buildGame, type Play } from '../src/espn/model';
+import { afterScore, breakNote, DEFAULT_GROUPS, dividers, giveaways, groupCounts, moments, storyRows, visibleMoments, type Moment, type MomentKind } from '../src/stats/moments';
 import { AWAY, HOME, madeUpSummary, ROW, ROWS } from './fixtures/story-made-up';
 
 const game = (upto?: number) => buildGame(madeUpSummary(), { upto });
@@ -53,13 +53,42 @@ describe('every kind of Story event, on made-up rows in ESPN’s format', () => 
   });
 
   it('after a touchdown comes its try, until the text says how that went; after any other score, a kickoff', () => {
-    const td = of(ms, ROW.tdXpMissed)[0].play;
-    expect(afterScore(td)).toBe('Kickoff next');
-    expect(afterScore({ ...td, text: 'Q.Testman pass short left to W.Wideout for 11 yards, TOUCHDOWN.' })).toBe('Extra point next');
-    expect(afterScore(of(ms, ROW.tdTwoPointGood)[0].play)).toBe('Kickoff next');
-    expect(afterScore(of(ms, ROW.fgGood)[0].play)).toBe('Kickoff next');
-    expect(afterScore(of(ms, ROW.punt)[0].play)).toBeUndefined();
-    expect(afterScore(null)).toBeUndefined();
+    const { home } = game();
+    const after = (id: string, more: Partial<Play> = {}) => afterScore({ home, lastPlay: { ...of(ms, id)[0].play, ...more } });
+    const bare = 'Q.Testman pass short left to W.Wideout for 11 yards, TOUCHDOWN.';
+    expect(after(ROW.tdXpMissed)).toBe('Kickoff next');
+    expect(after(ROW.tdXpMissed, { text: bare })).toBe('Extra point next');
+    expect(after(ROW.tdTwoPointGood)).toBe('Kickoff next');
+    expect(after(ROW.fgGood)).toBe('Kickoff next');
+    expect(after(ROW.punt)).toBeUndefined();
+    expect(afterScore({ home, lastPlay: null })).toBeUndefined();
+  });
+
+  it('promises nothing after a score that may have ended the game', () => {
+    const { home } = game();
+    const bare = 'Q.Testman pass short left to W.Wideout for 11 yards, TOUCHDOWN.';
+    const end = (id: string, awayScore: number, homeScore: number, more: Partial<Play> = {}) =>
+      afterScore({ home, lastPlay: { ...of(ms, id)[0].play, period: 4, clock: '0:00', awayScore, homeScore, ...more } });
+    expect(end(ROW.fgGood, 10, 13)).toBeUndefined(); // home's kick wins it
+    expect(end(ROW.fgGood, 13, 13)).toBeUndefined(); // or ties it: overtime, not a kickoff
+    expect(end(ROW.tdXpMissed, 33, 32, { text: bare })).toBeUndefined(); // away's touchdown wins it: no try
+    expect(end(ROW.tdXpMissed, 30, 32, { text: bare })).toBe('Extra point next'); // down two, it goes for two
+    expect(end(ROW.tdXpMissed, 32, 32, { text: bare })).toBe('Extra point next');
+    expect(end(ROW.fgGood, 10, 13, { clock: '0:01' })).toBe('Kickoff next');
+    expect(end(ROW.fgGood, 20, 23, { period: 5, clock: '2:32' })).toBeUndefined();
+  });
+
+  it('says overtime is next only on a level score', () => {
+    const { home, away } = game();
+    const at = (period: number, a: number, h: number, seasonType = 2, statusName = 'STATUS_END_PERIOD') =>
+      breakNote({ statusName, period, seasonType, home: { ...home, score: h }, away: { ...away, score: a } });
+    expect(at(4, 20, 20)).toBe('OVERTIME NEXT');
+    expect(at(4, 20, 23)).toBe('END OF Q4');
+    expect(at(3, 20, 20)).toBe('END OF Q3');
+    expect(at(5, 20, 20)).toBe('END OF OT'); // a tie, in the regular season
+    expect(at(5, 20, 20, 3)).toBe('OVERTIME NEXT');
+    expect(at(2, 3, 3, 2, 'STATUS_HALFTIME')).toBe('HALFTIME');
+    expect(at(4, 20, 20, 2, 'STATUS_IN_PROGRESS')).toBeUndefined();
   });
 
   it('turnovers: an interception and a fumble, credited to the side that took the ball', () => {
