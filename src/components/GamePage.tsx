@@ -441,12 +441,13 @@ export function GamePage({ id }: { id: string }) {
           >
             <div class="game-head" ref={headRef}>
               <header class="scorebar">
-                <TeamCell t={withScore(g.away, score.away)} poss={poss === g.away.id} tos={sit?.awayTimeouts ?? null} giveaways={giveaways.away} pre={g.state === 'pre'} result={won.away} />
+                {/* A team's page lists this game's result, so a stray thumb on the bar mustn't open it during a replay. */}
+                <TeamCell t={withScore(g.away, score.away)} opens={replay == null} poss={poss === g.away.id} tos={sit?.awayTimeouts ?? null} giveaways={giveaways.away} pre={g.state === 'pre'} result={won.away} />
                 <div class="sbar-mid">
                   <div class={`clock${g.state === 'pre' ? ' is-pre' : ''}`}>{g.clockText}</div>
                   {replay != null ? <span class="sbar-tag">Replay</span> : g.state !== 'post' ? pillAs(true) : null}
                 </div>
-                <TeamCell t={withScore(g.home, score.home)} poss={poss === g.home.id} tos={sit?.homeTimeouts ?? null} giveaways={giveaways.home} pre={g.state === 'pre'} result={won.home} />
+                <TeamCell t={withScore(g.home, score.home)} opens={replay == null} poss={poss === g.home.id} tos={sit?.homeTimeouts ?? null} giveaways={giveaways.home} pre={g.state === 'pre'} result={won.home} />
               </header>
               {/* A screen reader hears a score change as it lands; never in a replay, where every step would speak. */}
               <p class="sr" aria-live="polite">
@@ -980,9 +981,9 @@ function results(g: Game): { away: Result; home: Result } {
   return { away: awayWon ? 'winner' : 'loser', home: awayWon ? 'loser' : 'winner' };
 }
 
-function TeamCell({ t, poss, tos, giveaways, pre, result }: { t: TeamInfo; poss: boolean; tos: number | null; giveaways: number; pre: boolean; result: Result }) {
+function TeamCell({ t, opens, poss, tos, giveaways, pre, result }: { t: TeamInfo; opens: boolean; poss: boolean; tos: number | null; giveaways: number; pre: boolean; result: Result }) {
   return (
-    <div class={`sbar-team ${t.side}${fillClass(t)}${result ? ` is-${result}` : ''}`} style={teamVars(t)} {...teamTap(t.abbr)}>
+    <div class={`sbar-team ${t.side}${fillClass(t)}${result ? ` is-${result}` : ''}`} style={teamVars(t)} {...(opens ? teamTap(t.abbr) : {})}>
       {t.logo && <Logo src={smallLogo(t.logo, 80)} abbr={t.abbr} size={32} on={t.fill?.logo} />}
       <span class="abbr">{t.abbr}</span>
       {/* Before kickoff the record, not a 0 that reads like a score. */}

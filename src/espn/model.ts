@@ -551,7 +551,8 @@ export function buildGame(s: EspnSummary, opts: BuildOptions = {}): Game {
     d.cap = 'live';
     const s0 = d.plays[d.plays.length - 1];
     d.endPos = 100 - s0.endYtg;
-    if (s0.endTeamId !== d.teamId) d.endPos = 100 - s0.ytg;
+    // The drive got as far as the snap when the other side has the ball now, and on a field goal, which ESPN ends at the goal.
+    if (s0.endTeamId !== d.teamId || s0.kind === 'fg') d.endPos = 100 - s0.ytg;
     // ESPN's totals for the drive are the finished one's; count what the replay has reached (the time isn't known).
     const first = firstSnap(d);
     d.offensivePlays = d.plays.filter((p) => (p.kind === 'pass' || p.kind === 'rush') && p.down > 0 && !p.noPlay).length;

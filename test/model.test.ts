@@ -259,6 +259,16 @@ describe('buildGame play classification', () => {
     expect(at()).toEqual([3, 75, '1:30', false]);
   });
 
+  it('in a replay standing on a good field goal, counts the drive to the snap, not to the goal line the kick crossed', () => {
+    const s = summary([
+      play({ type: 'Rush', text: 'R.Unner up the middle to AWY 32 for 39 yards.', off: HOME, down: 1, dist: 10, ytg: 71, endDown: 4, endDist: 3, endYtg: 32, yards: 39 }),
+      play({ type: 'Field Goal Good', text: 'K.Icker 50 yard field goal is GOOD.', off: HOME, down: 4, dist: 3, ytg: 32, endYtg: 0, home: 3, scoring: true }),
+      play({ type: 'Kickoff', text: 'K.Icker kicks 65 yards from HOM 35 to AWY 0. Touchback.', off: HOME, down: 0, dist: 0, ytg: 65, home: 3 }),
+    ]);
+    const d = buildGame(s, { upto: 2 }).drives[0];
+    expect([d.yards, d.endPos]).toEqual([39, 68]);
+  });
+
   it('ignores a score that jumps ahead for one row and drops back, so the real score after it still counts', () => {
     const g = buildGame(
       summary([
