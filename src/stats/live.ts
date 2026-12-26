@@ -68,7 +68,8 @@ export function possessionsLeft(g: Game): number | null {
   if (done.length < 6) return null;
   const avg = done.reduce((a, d) => a + clockSeconds(d.elapsed), 0) / done.length;
   const left = 3600 - g.lastPlay.gameSec;
-  return avg > 0 ? left / avg : null;
+  // With no time left there's no drive left either, whatever ESPN still calls the game.
+  return avg > 0 && left > 0 ? left / avg : null;
 }
 
 // The plays that moved the game the most, by win-probability swing.

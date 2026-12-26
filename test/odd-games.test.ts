@@ -105,6 +105,13 @@ describe('what each one says', () => {
     expect(p.root.text).not.toMatch(/next/i);
   });
 
+  it('won at 0:00: no drives left either, where a minute earlier there were', () => {
+    const g = buildGame(ODD_GAMES['won at 0:00, not yet final']);
+    const drives = Array.from({ length: 6 }, () => ({ ...g.drives[0], isLive: false, elapsed: '3:00' }));
+    expect(possessionsLeft({ ...g, drives })).toBeNull();
+    expect(possessionsLeft({ ...g, drives, lastPlay: { ...g.lastPlay!, gameSec: 3600 - 360 } })).toBe(2);
+  });
+
   it('an overturned call: a sack in the story and for the players, no interception anywhere', async () => {
     await p.open(ODD_GAMES['an overturned call'], 'story');
     expect(p.all('.kp-kind').map((k) => k.text)).not.toContain('Interception');
