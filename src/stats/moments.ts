@@ -92,6 +92,9 @@ export interface Moment {
   /** The team the event helped: the scorer, the side that took the ball, the side win probability moved to. For an
    *  injury, the injured player's team; for a sack, the defense; for a punt, the punting team. */
   teamId: string;
+  /** The team the label is about, to name beside it: "Fumble lost" is filed under the side that got the ball (`teamId`)
+   *  but happened to the other one, and so with a stop, a missed kick and a flag. */
+  aboutId: string;
   /** "NYG 21 – HOU 14": the score after a scoring play, else null. */
   score: string | null;
   label: string;
@@ -101,6 +104,11 @@ export interface Moment {
   primary: boolean;
   groups: MomentGroup[];
 }
+
+/** Kinds whose label says what happened to the other side of `teamId`. A blocked kick is the exception: its label is the
+ *  block, which is the defense's own doing. */
+const HAPPENED_TO: ReadonlySet<MomentKind> = new Set(['fumble', 'muff', 'downs', 'miss', 'xp-miss', 'penalty']);
+const isBlock = (kind: MomentKind, label: string) => (kind === 'miss' || kind === 'xp-miss') && label !== MOMENT_LABEL[kind];
 
 const SWING = 0.1;
 // When two markers land on the same spot on the rail, the higher one stays.
@@ -193,7 +201,7 @@ export function moments(g: Game, clipIds?: Set<string>): Moment[] {
     const score = scorer ? `${g.away.abbr} ${p.awayScore} – ${g.home.abbr} ${p.homeScore}` : null;
     const swungTo = p.wpDelta >= 0 ? g.home.id : g.away.id;
     const flag = bigFlag(g, p);
-    const evs: Omit<Moment, 'key' | 'groups'>[] = [];
+    const evs: Omit<Moment, 'key' | 'groups' | 'aboutId'>[] = [];
     const add = (kind: MomentKind, teamId: string, label: string, detail: string | null = null, primary = false) =>
       evs.push({ play: p, kind, teamId, score: primary ? score : null, label, detail, primary });
 
@@ -288,7 +296,9 @@ export function moments(g: Game, clipIds?: Set<string>): Moment[] {
       if (e.primary && clipIds?.has(p.id)) groups.add('clips');
       // A sack that was also a turnover, a stop on 4th down or a safety still counts as a sack.
       if (e.primary && isSack(p)) groups.add('sacks');
-      out.push({ ...e, key: `${p.id}:${e.kind}:${n}`, groups: [...groups] });
+      // A swing's label is the play itself ("Pass 23 yds"), so it is the offense's whichever way the odds went.
+      const aboutId = e.kind === 'swing' ? p.offenseId : HAPPENED_TO.has(e.kind) && !isBlock(e.kind, e.label) ? other(e.teamId) : e.teamId;
+      out.push({ ...e, aboutId, key: `${p.id}:${e.kind}:${n}`, groups: [...groups] });
     });
   }
   return out;

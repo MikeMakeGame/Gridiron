@@ -68,6 +68,7 @@ export function KeyPlays({
         }
         const m = r.m;
         const t = m.teamId === g.home.id ? g.home : g.away;
+        const about = m.aboutId === g.home.id ? g.home : g.away;
         const clip = m.primary ? clips.get(m.play.id) : undefined;
         const on = m.play.id === selected;
         const toggle = () => onSelect(on ? null : m.play.id);
@@ -92,8 +93,11 @@ export function KeyPlays({
               }}
             >
               <div class="kp-head">
-                {/* The team as a chip, so "NO" reads as New Orleans and never as "no highlight". */}
-                <span class={`kp-team${fillClass(t)}`}>{t.abbr}</span>
+                {/* The team as a chip, so "NO" reads as New Orleans and never as "no highlight": the one the label is
+                    about, whoever it helped. */}
+                <span class={`kp-team${fillClass(about)}`} style={teamVars(about)}>
+                  {about.abbr}
+                </span>
                 <b class="kp-kind">{m.label}</b>
                 <span class="kp-when">
                   {periodLabel(m.play.period)} {m.play.clock}

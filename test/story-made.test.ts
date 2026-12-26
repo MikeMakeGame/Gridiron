@@ -88,6 +88,22 @@ describe('every kind of Story event, on made-up rows in ESPN’s format', () => 
     expect([clip.kind, clip.groups]).toEqual(['clip', ['clips']]);
   });
 
+  it('names the team each label is about, whichever side the event helped', () => {
+    const about = (id: string, kind: MomentKind) => of(ms, id).find((m) => m.kind === kind)!.aboutId;
+    // The side that lost the ball, was stopped, missed, or was flagged.
+    expect(about(ROW.fumble, 'fumble')).toBe(AWAY.id);
+    expect(about(ROW.fourthStopped, 'downs')).toBe(AWAY.id);
+    expect(about(ROW.fgMissed, 'miss')).toBe(HOME.id);
+    expect(about(ROW.tdXpMissed, 'xp-miss')).toBe(AWAY.id);
+    expect(about(ROW.bigFlag, 'penalty')).toBe(HOME.id);
+    // The side that did it: a block, a pick, a sack, a score.
+    expect(about(ROW.fgBlocked, 'miss')).toBe(of(ms, ROW.fgBlocked)[0].teamId);
+    expect(about(ROW.tdXpBlocked, 'xp-miss')).toBe(of(ms, ROW.tdXpBlocked)[1].teamId);
+    expect(about(ROW.interception, 'int')).toBe(AWAY.id);
+    expect(about(ROW.sackAndInjury, 'sack')).toBe(HOME.id);
+    expect(about(ROW.fgGood, 'fg')).toBe(HOME.id);
+  });
+
   it('covers every kind of event there is', () => {
     const all: MomentKind[] = ['td', 'fg', 'safety', 'two-pt', 'int', 'fumble', 'muff', 'downs', 'fourth-go', 'miss', 'xp-miss', 'punt-block', 'punt', 'sack', 'penalty', 'injury', 'swing', 'clip'];
     expect(new Set(ms.map((m) => m.kind))).toEqual(new Set(all));

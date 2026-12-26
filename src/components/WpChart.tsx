@@ -389,16 +389,17 @@ function Rail({
   onPick?: (playId: string | null) => void;
 }) {
   const t = side === 'home' ? g.home : g.away;
+  const about = (m: Moment) => (m.aboutId === g.home.id ? g.home.abbr : g.away.abbr);
   return (
-    <div class={`wp-rail is-${side}`} role="group" aria-label={`${t.abbr} key plays`}>
+    <div class={`wp-rail is-${side}`} role="group" aria-label={`Went ${t.abbr}'s way`}>
       {lane.map(({ m, px }) => (
         <button
           key={m.key}
           class={`mk mk-${m.kind}${m.play.id === selected ? ' is-sel' : ''}`}
           style={{ left: `${px}px`, ...teamVars(t) }}
           onClick={() => onPick?.(m.play.id === selected ? null : m.play.id)}
-          aria-label={`${m.label}, ${periodLabel(m.play.period)} ${m.play.clock}${reactIds?.has(m.play.id) ? ', streamer reactions' : ''}`}
-          title={`${m.label} · ${periodLabel(m.play.period)} ${m.play.clock}`}
+          aria-label={`${about(m)} ${m.label}, ${periodLabel(m.play.period)} ${m.play.clock}${reactIds?.has(m.play.id) ? ', streamer reactions' : ''}`}
+          title={`${about(m)} ${m.label} · ${periodLabel(m.play.period)} ${m.play.clock}`}
         >
           <StoryIcon kind={m.kind} />
           {clipIds?.has(m.play.id) && m.kind !== 'clip' && <span class="mk-film" aria-hidden="true" />}
