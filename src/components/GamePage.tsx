@@ -7,7 +7,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useErrorBoundary, useMemo, useRef, useState } from 'preact/hooks';
 import { getBaselines, getEpTable, SNAPSHOT } from '../espn/api';
 import { matchClips } from '../espn/clips';
-import { buildGame, firstSnap, periodLabel, type Drive, type Game, type Play, type TeamInfo } from '../espn/model';
+import { buildGame, firstSnap, periodLabel, type Drive, type Game, type TeamInfo } from '../espn/model';
 import { NO_READ, readSummary, replayAt, type ModelRead, type ReplayKnown } from '../espn/read';
 import type { EspnScoreboard, EspnSummary } from '../espn/types';
 import { mergeAhead, type AheadSeen } from '../espn/ahead';
@@ -15,7 +15,7 @@ import { DELAYED_MS, kickoffWait, KICKOFF_WINDOW_MS, PRE_MAX_WAIT_MS } from '../
 import { DATA_SAVER_FACTOR } from '../hooks/poller';
 import { nextCheckText } from '../fresh';
 import { biggestPlays, possessionsLeft, teamNumbers, type TeamNumbers } from '../stats/live';
-import { afterScore, bigPlayIds, dividers, groupCounts, moments, storyRows, visibleMoments, type Moment, type StoryRow } from '../stats/moments';
+import { afterScore, bigPlayIds, dividers, giveaways, groupCounts, moments, storyRows, visibleMoments, type Moment, type StoryRow } from '../stats/moments';
 import { useStoryFilters } from '../hooks/useStoryFilters';
 import { useReactions } from '../hooks/useReactions';
 import { REACTIONS_ON } from '../tuning';
@@ -894,9 +894,8 @@ function turnoverCounts(g: Game): { away: number; home: number } {
   const a = fromBox(g.away.id);
   const h = fromBox(g.home.id);
   if (!g.truncated && Number.isFinite(a) && Number.isFinite(h)) return { away: a, home: h };
-  const lost = (p: Play) => (p.endTeamId === p.offenseId ? p.defenseId : p.offenseId); // a muffed punt is the returner's
-  const tos = g.plays.filter((p) => p.turnover);
-  return { away: tos.filter((p) => lost(p) === g.away.id).length, home: tos.filter((p) => lost(p) === g.home.id).length };
+  const lost = giveaways(g);
+  return { away: lost.filter((id) => id === g.away.id).length, home: lost.filter((id) => id === g.home.id).length };
 }
 
 // Two rows from the Stats tab, the ones a glance wants: who's moving the ball, who's had it. (Turnovers are already

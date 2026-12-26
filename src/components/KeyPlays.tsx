@@ -74,7 +74,6 @@ export function KeyPlays({
           );
         }
         const m = r.m;
-        const t = m.teamId === g.home.id ? g.home : g.away;
         const about = m.aboutId === g.home.id ? g.home : g.away;
         const clip = m.primary ? clips.get(m.play.id) : undefined;
         const on = m.play.id === selected;
@@ -82,7 +81,7 @@ export function KeyPlays({
         const react = !!renderReact && !!reactIds?.has(m.play.id) && !reacted.has(m.play.id);
         if (react) reacted.add(m.play.id);
         return (
-          <li key={m.key} data-play={m.play.id} class={`kp kp-${m.kind}${on ? ' is-sel' : ''}`} style={teamVars(t)} onClick={toggle}>
+          <li key={m.key} data-play={m.play.id} class={`kp kp-${m.kind}${on ? ' is-sel' : ''}`} style={teamVars(about)} onClick={toggle}>
             <span class={`mk mk-${m.kind} is-static`} aria-hidden="true">
               <StoryIcon kind={m.kind} />
             </span>
@@ -102,7 +101,7 @@ export function KeyPlays({
               <div class="kp-head">
                 {/* The team as a chip, so "NO" reads as New Orleans and never as "no highlight": the one the label is
                     about, whoever it helped. */}
-                <span class={`kp-team${fillClass(about)}`} style={teamVars(about)} {...teamTap(about.abbr)} tabIndex={-1}>
+                <span class={`kp-team${fillClass(about)}`} {...teamTap(about.abbr)} tabIndex={-1}>
                   {about.abbr}
                 </span>
                 <b class="kp-kind">{m.label}</b>

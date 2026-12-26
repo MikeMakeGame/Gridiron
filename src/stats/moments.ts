@@ -2,7 +2,7 @@
 // anything that swung win probability by 10 points or more. Each event belongs to one or more filter groups; the
 // Story tab shows the groups the viewer has switched on, in the list and on the chart's marker rail.
 import type { Game, GameBreak, Play } from '../espn/model';
-import { periodLabel, teamFromCode } from '../espn/model';
+import { asRuled, lastRecovery, periodLabel, teamFromCode } from '../espn/model';
 import { BIG_MOMENT_GROUPS } from '../tuning';
 
 export type MomentKind =
@@ -93,7 +93,7 @@ export interface Moment {
    *  injury, the injured player's team; for a sack, the defense; for a punt, the punting team. */
   teamId: string;
   /** The team the label is about, to name beside it: "Fumble lost" is filed under the side that got the ball (`teamId`)
-   *  but happened to the other one, and so with a stop, a missed kick and a flag. */
+   *  but happened to the other one, and so with a stop, a missed kick and a flag. Its marker sits on this team's rail. */
   aboutId: string;
   /** "NYG 21 – HOU 14": the score after a scoring play, else null. */
   score: string | null;
@@ -103,6 +103,31 @@ export interface Moment {
   /** The play's own event (one per play); the rest ride along with it. Only the primary carries the play's win-probability swing and clip. */
   primary: boolean;
   groups: MomentGroup[];
+}
+
+const intercepted = (p: Play) => /intercept/i.test(asRuled(p.text));
+
+/** The team that gave the ball away on a turnover: whoever threw an interception (even one fumbled straight back), else
+ *  the side that didn't recover last. Where the text names no recovery, a snap's ball was the offense's to lose, and a
+ *  kick's was whichever side doesn't have it now. */
+function lostBy(g: Pick<Game, 'home' | 'away'>, p: Play): string {
+  if (intercepted(p)) return p.offenseId;
+  const got = lastRecovery(g, p.text);
+  if (got) return got === g.home.id ? g.away.id : g.home.id;
+  if (p.kind === 'pass' || p.kind === 'rush') return p.offenseId;
+  return p.endTeamId === p.offenseId ? p.defenseId : p.offenseId;
+}
+
+/** ESPN flags a blocked kick as a turnover; it's a blocked kick, not a fumble. */
+const blockedKick = (p: Play) => (p.kind === 'fg' && /\bblocked\b/i.test(p.text)) || (p.kind === 'punt' && (/punt is blocked/i.test(p.text) || /^blocked punt/i.test(p.typeText)));
+
+/** A muffed punt the kickers recovered: ESPN doesn't always flag it as a turnover, but the ball ending with them says so. */
+const lostMuff = (p: Play) => p.kind === 'punt' && !p.noPlay && /\bmuffs\b/i.test(p.text) && p.endTeamId === p.offenseId;
+
+/** Who gave the ball away, once per giveaway, counted from the plays as ESPN's box score counts them (a blocked kick, a
+ *  safety and a stop on 4th down are none). A play that changes hands twice counts its last loss only. */
+export function giveaways(g: Pick<Game, 'home' | 'away' | 'plays'>): string[] {
+  return g.plays.filter((p) => lostMuff(p) || (p.turnover && !blockedKick(p) && !/safety/i.test(p.typeText))).map((p) => lostBy(g, p));
 }
 
 /** Kinds whose label says what happened to the other side of `teamId`. A blocked kick is the exception: its label is the
@@ -183,7 +208,7 @@ export function bigFlag(g: Pick<Game, 'home' | 'away'>, p: Play): (Flag & { team
   return best;
 }
 
-const isSack = (p: Play) => p.kind === 'pass' && !p.noPlay && (/^sack/i.test(p.typeText) || /\bsacked\b/i.test(p.text));
+const isSack = (p: Play) => p.kind === 'pass' && !p.noPlay && (/^sack/i.test(p.typeText) || /\bsacked\b/i.test(asRuled(p.text)));
 
 /** `clipIds`: plays with a highlight clip, which earn a marker even when nothing else about them does. */
 export function moments(g: Game, clipIds?: Set<string>): Moment[] {
@@ -215,15 +240,11 @@ export function moments(g: Game, clipIds?: Set<string>): Moment[] {
       kind = pts >= 6 ? 'td' : pts === 3 ? 'fg' : pts === 2 ? 'safety' : null;
       teamId = scorer;
     }
-    // ESPN flags a blocked kick as a turnover; it's a blocked kick (below), not a fumble.
-    const blockedKick = (p.kind === 'fg' && /\bblocked\b/i.test(p.text)) || (p.kind === 'punt' && (/punt is blocked/i.test(p.text) || /^blocked punt/i.test(p.typeText)));
-    // The side with the ball after the play gained it (a muffed punt the kicking team recovers counts for the kickers).
-    if (!kind && p.turnover && !blockedKick) {
-      kind = /intercept/i.test(p.text) ? 'int' : p.kind === 'punt' && /\bmuff/i.test(`${p.typeText} ${p.text}`) ? 'muff' : 'fumble';
-      teamId = p.endTeamId;
+    if (!kind && p.turnover && !blockedKick(p)) {
+      kind = intercepted(p) ? 'int' : p.kind === 'punt' && /\bmuff/i.test(`${p.typeText} ${p.text}`) ? 'muff' : 'fumble';
+      teamId = other(lostBy(g, p));
     }
-    // ESPN doesn't always flag a muffed punt the kickers recover as a turnover; the ball ending with them says it.
-    if (!kind && p.kind === 'punt' && !p.noPlay && /\bmuffs\b/i.test(p.text) && p.endTeamId === p.offenseId) {
+    if (!kind && lostMuff(p)) {
       kind = 'muff';
       teamId = p.offenseId;
     }
@@ -244,7 +265,7 @@ export function moments(g: Game, clipIds?: Set<string>): Moment[] {
       if (/blocked/i.test(p.text)) label = 'Blocked field goal';
       if (m) detail = m[2] ? `${m[1]} yds · ${m[2].toLowerCase()}` : `${m[1]} yds`;
     }
-    if (!kind && blockedKick && p.kind === 'punt' && !p.noPlay) {
+    if (!kind && blockedKick(p) && p.kind === 'punt' && !p.noPlay) {
       kind = 'punt-block';
       teamId = p.defenseId;
     }

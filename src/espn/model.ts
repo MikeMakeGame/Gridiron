@@ -165,6 +165,17 @@ export function teamFromCode(g: Pick<Game, 'home' | 'away'>, code: string): Team
   return null;
 }
 
+/** A play as it stood. After an overturned call ESPN keeps the first telling and adds the one that replaced it. */
+export function asRuled(text: string): string {
+  return text.split(/\bREVERSED\.\s*/).filter((t) => t.trim()).pop() ?? text;
+}
+
+/** The team that came up with the ball last, when a play's text says one did ("RECOVERED by HST-T.Smith"). */
+export function lastRecovery(g: Pick<Game, 'home' | 'away'>, text: string): string | null {
+  const code = [...asRuled(text).matchAll(/\brecovered by ([A-Z]{2,3})-/gi)].pop()?.[1];
+  return code ? teamFromCode(g, code)?.id ?? null : null;
+}
+
 function hex(c: string | undefined, fallback: string): string {
   if (!c) return fallback;
   return c.startsWith('#') ? c : `#${c}`;
@@ -449,7 +460,12 @@ export function buildGame(s: EspnSummary, opts: BuildOptions = {}): Game {
       // ESPN's flag misses some fumbles; a 4th-down possession change is a turnover on downs, not a giveaway. A kick's
       // returner who fumbles it back leaves the ball with the side that kicked it, so no change of hands shows there:
       // ESPN's own play type says it (its box score counts these; seen in two of the four finals checked, 2026 week 16).
-      const fumbledBack = !noPlay && /^fumble recovery \(opponent\)$/i.test(p.type?.text ?? '');
+      // A kickoff's returner who does the same can come as a plain "Kickoff", and then only the text says it (4 on the
+      // 2026 cache, each in the box score's count).
+      const fumbledBack =
+        !noPlay &&
+        (/^fumble recovery \(opponent\)$/i.test(p.type?.text ?? '') ||
+          (kind === 'kick' && /\bFUMBLES\b/.test(asRuled(p.text)) && lastRecovery({ home, away }, p.text) === offenseId));
       const turnover = !!p.isTurnover || fumbledBack || (scrimmage && down !== 4 && endTeamId !== offenseId && offPts <= 0);
       const td = scrimmage && offPts >= 6;
       const wp = wpById.get(p.id) ?? null;

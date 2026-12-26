@@ -4,10 +4,11 @@
 // local cache, and without it those blocks skip with a console line (the saved-filters block still runs).
 // When the local ESPN cache (.cache/espn, from the scripts) is present, the last block sweeps every cached game too.
 import { describe, expect, it, vi } from 'vitest';
-import { buildGame, type Game } from '../src/espn/model';
+import { buildGame, teamFromCode, type Game } from '../src/espn/model';
 import {
   DEFAULT_GROUPS,
   dividers,
+  giveaways,
   groupCounts,
   injuriesIn,
   moments,
@@ -331,6 +332,30 @@ describe.skipIf(cached.length === 0)(`every cached game (${cached.length})`, () 
     }
     expect(warn.mock.calls.filter((c) => String(c[0]).includes('play text names team'))).toEqual([]);
     warn.mockRestore();
+  });
+
+  it('names the side that lost the ball on every fumble and muff, by the last recovery in ESPN’s text', () => {
+    for (const [file, s] of cached) {
+      const g = buildGame(s);
+      for (const m of moments(g)) {
+        if (m.kind !== 'fumble' && m.kind !== 'muff') continue;
+        const by = m.play.text.split('REVERSED.').pop()!.match(/recovered by ([A-Z]{2,3})-(?!.*recovered by)/is)?.[1];
+        if (by) expect(teamFromCode(g, by)!.id, `${file} ${m.play.text}`).not.toBe(m.aboutId);
+      }
+    }
+  });
+
+  it('counts each side’s giveaways from the plays as ESPN’s box score does, but for a play that changes hands twice', () => {
+    const off: string[] = [];
+    for (const [file, s] of cached) {
+      const g = buildGame(s);
+      for (const t of [g.away, g.home]) {
+        const box = Number(g.box?.teams?.find((b) => b.team.id === t.id)?.statistics.find((x) => x.name === 'turnovers')?.displayValue);
+        const n = giveaways(g).filter((id) => id === t.id).length;
+        if (Number.isFinite(box) && n !== box) off.push(`${file} ${t.abbr}: ${n}, box ${box}`);
+      }
+    }
+    expect(off.length, off.join('\n')).toBeLessThanOrEqual(Math.ceil(cached.length * 0.03));
   });
 
   it('keeps every score on the rail at phone width', () => {

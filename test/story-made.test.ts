@@ -3,8 +3,8 @@
 // is absent). One row per kind of event; test/story.test.ts runs the same rules on ESPN's real text when it's there.
 import { describe, expect, it, vi } from 'vitest';
 import { buildGame } from '../src/espn/model';
-import { afterScore, DEFAULT_GROUPS, dividers, groupCounts, moments, storyRows, visibleMoments, type Moment, type MomentKind } from '../src/stats/moments';
-import { AWAY, HOME, madeUpSummary, ROW } from './fixtures/story-made-up';
+import { afterScore, DEFAULT_GROUPS, dividers, giveaways, groupCounts, moments, storyRows, visibleMoments, type Moment, type MomentKind } from '../src/stats/moments';
+import { AWAY, HOME, madeUpSummary, ROW, ROWS } from './fixtures/story-made-up';
 
 const game = (upto?: number) => buildGame(madeUpSummary(), { upto });
 const of = (ms: Moment[], id: string) => ms.filter((m) => m.play.id === id);
@@ -112,6 +112,37 @@ describe('every kind of Story event, on made-up rows in ESPN’s format', () => 
     expect(about(ROW.interception, 'int')).toBe(AWAY.id);
     expect(about(ROW.sackAndInjury, 'sack')).toBe(HOME.id);
     expect(about(ROW.fgGood, 'fg')).toBe(HOME.id);
+  });
+
+  describe('a ball that changes hands more than once, or that the feed leaves unflagged', () => {
+    /** One row of the made-up game with its text and end changed: the event it makes, and who gave the ball away. */
+    const one = (id: string, text: string, o: { end?: string } = {}) => {
+      const r = ROWS.find((x) => x.id === id)!;
+      const g = buildGame(madeUpSummary([{ ...r, text, end: { ...r.end, team: { id: o.end ?? r.end.team!.id! } } }]));
+      const m = moments(g).find((x) => x.primary);
+      return { kind: m?.kind, names: m?.aboutId, lost: giveaways(g) };
+    };
+
+    it('an interception fumbled straight back is still the interceptor’s, and the passer’s giveaway', () => {
+      const text = 'H.Passer pass deep left INTERCEPTED by S.Safety at AWY 30. S.Safety to AWY 30 for no gain (T.Endman). FUMBLES (T.Endman), RECOVERED by HOM-T.Endman at AWY 32.';
+      expect(one(ROW.interception, text, { end: HOME.id })).toEqual({ kind: 'int', names: AWAY.id, lost: [HOME.id] });
+    });
+
+    it('a fumble whose text names no recovery was the offense’s to lose, whatever side the feed ends it with', () => {
+      expect(one(ROW.fumble, 'R.Runner 3 Yd Run Fumble M.Linebacker 0 Yd Fumble Recovery', { end: AWAY.id })).toEqual({ kind: 'fumble', names: AWAY.id, lost: [AWAY.id] });
+    });
+
+    it('a kickoff the returner fumbles to the kickers is his side’s lost fumble; one overturned on review is nothing', () => {
+      const lost = 'A.Kicker kicks 65 yards from AWY 35 to HOM 0. R.Returner to HOM 22 for 22 yards (G.Gunner). FUMBLES (G.Gunner), RECOVERED by AWY-G.Gunner at HOM 19.';
+      expect(one(ROW.kickoffTeamFlag, lost, { end: AWAY.id })).toEqual({ kind: 'fumble', names: HOME.id, lost: [HOME.id] });
+      const back = `${lost} The Replay Official reviewed the runner was not down by contact ruling, and the play was REVERSED. A.Kicker kicks 65 yards from AWY 35 to HOM 0. R.Returner to HOM 22 for 22 yards (G.Gunner).`;
+      expect(one(ROW.kickoffTeamFlag, back)).toEqual({ kind: undefined, names: undefined, lost: [] });
+    });
+
+    it('a blocked kick, a safety and a stop on 4th down are nobody’s giveaway', () => {
+      // On the whole made-up game: an interception (home), a fumble (away) and a muffed punt (home).
+      expect(giveaways(game()).sort()).toEqual([HOME.id, HOME.id, AWAY.id].sort());
+    });
   });
 
   it('covers every kind of event there is', () => {

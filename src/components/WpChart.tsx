@@ -1,7 +1,7 @@
 // Whole-game win probability. Home on top. Drag or tap to read any play; what it says shows above the chart, where the
 // finger doesn't cover it. The story's events the filter chips leave on (scores, turnovers, big swings, ...) are marked
-// on two rails: the home team's along the chart's top edge, the away team's along its bottom, so where a mark sits says
-// whose it is, the same way the line does.
+// on two rails: the home team's along the chart's top edge, the away team's along its bottom. A mark sits on the rail of
+// the team its row in the list names (a lost fumble on the side that lost it).
 // Zoomable: the Zoom button, a pinch (ctrl + wheel, or a trackpad pinch, on a desktop) and, once zoomed, the overview
 // strip under the chart, whose window drags; the rails' markers re-lay for the window. One finger on the chart still
 // reads plays. The window's arithmetic: ../timeline/zoom.
@@ -210,7 +210,7 @@ export function WpChart({
   // Every score keeps its marker; crowded ones are nudged apart, and the guide line runs from the play's true spot
   // on the chart to its marker. Zoomed, only the window's plays are on the rails, spread over their width.
   const lane = (home: boolean) =>
-    w ? railMarks(marks.filter((m) => inWin(m.play.gameSec) && (m.teamId === g.home.id) === home), (m: Moment) => x(m.play.gameSec), w, LANE_GAP) : [];
+    w ? railMarks(marks.filter((m) => inWin(m.play.gameSec) && (m.aboutId === g.home.id) === home), (m: Moment) => x(m.play.gameSec), w, LANE_GAP) : [];
   const lanes = { home: lane(true), away: lane(false) };
   const all = [...lanes.home.map((k) => ({ ...k, edge: 0 })), ...lanes.away.map((k) => ({ ...k, edge: H }))];
   const clipId = `wpclip-${g.id}`;
@@ -299,7 +299,7 @@ export function WpChart({
               {d && <path class="wp-line" d={d} />}
               {all.map(({ m }) =>
                 m.play.wpHome != null ? (
-                  <circle key={`d${m.key}`} class="wp-dot" style={teamVars(m.teamId === g.home.id ? g.home : g.away)} cx={x(m.play.gameSec)} cy={y(m.play.wpHome)} r={m.kind === 'swing' ? 2.5 : 3.5} />
+                  <circle key={`d${m.key}`} class="wp-dot" style={teamVars(m.aboutId === g.home.id ? g.home : g.away)} cx={x(m.play.gameSec)} cy={y(m.play.wpHome)} r={m.kind === 'swing' ? 2.5 : 3.5} />
                 ) : null,
               )}
               {sel && <line class="wp-pick" x1={x(sel.gameSec)} x2={x(sel.gameSec)} y1={0} y2={H} />}
@@ -377,7 +377,6 @@ function Rail({
   onPick?: (playId: string | null) => void;
 }) {
   const t = side === 'home' ? g.home : g.away;
-  const about = (m: Moment) => (m.aboutId === g.home.id ? g.home.abbr : g.away.abbr);
   return (
     <div class={`wp-rail is-${side}`} role="group" aria-label={`Key plays on ${t.abbr}'s side of the chart`}>
       {lane.map(({ m, px }) => (
@@ -386,8 +385,8 @@ function Rail({
           class={`mk mk-${m.kind}${m.play.id === selected ? ' is-sel' : ''}`}
           style={{ left: `${px}px`, ...teamVars(t) }}
           onClick={() => onPick?.(m.play.id === selected ? null : m.play.id)}
-          aria-label={`${about(m)} ${m.label}, ${periodLabel(m.play.period)} ${m.play.clock}${reactIds?.has(m.play.id) ? ', streamer reactions' : ''}`}
-          title={`${about(m)} ${m.label} · ${periodLabel(m.play.period)} ${m.play.clock}`}
+          aria-label={`${t.abbr} ${m.label}, ${periodLabel(m.play.period)} ${m.play.clock}${reactIds?.has(m.play.id) ? ', streamer reactions' : ''}`}
+          title={`${t.abbr} ${m.label} · ${periodLabel(m.play.period)} ${m.play.clock}`}
         >
           <StoryIcon kind={m.kind} />
           {clipIds?.has(m.play.id) && m.kind !== 'clip' && <span class="mk-film" aria-hidden="true" />}
