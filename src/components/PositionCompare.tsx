@@ -119,7 +119,8 @@ export function PositionCompare({ g, avg, onPick }: { g: Game; avg: AvgCtx; onPi
   const played = (p: Pair) => p.some((l) => l && volume(l, grp) >= SHOW_MIN[grp]);
   const main = pairs.filter(played);
   const rest = pairs.filter((p) => !played(p));
-  const shown = all ? pairs : main;
+  // Early in a game nobody has done enough to be a main player yet: then everyone who has played shows.
+  const shown = all || !main.length ? pairs : main;
   const scope = SCOPE[grp];
   return (
     <div class="pos-compare">
@@ -141,7 +142,7 @@ export function PositionCompare({ g, avg, onPick }: { g: Game; avg: AvgCtx; onPi
           <Compare g={g} heads={[a?.name ?? '–', h?.name ?? '–']} lines={pairLines(SPECS[grp], a, h, scope, avg)} tips />
         </div>
       ))}
-      {rest.length > 0 && (
+      {rest.length > 0 && main.length > 0 && (
         <button class="more" type="button" aria-expanded={all} onClick={() => setAll(!all)}>
           {all ? 'Only the main players' : `Show all (${rest.length} more)`}
         </button>

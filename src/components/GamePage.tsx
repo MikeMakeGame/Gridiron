@@ -990,6 +990,7 @@ function DriveLine({ g, d, left, children }: { g: Game; d: Drive | undefined; le
   const t = d.teamId === g.home.id ? g.home : g.away;
   const first = firstSnap(d);
   const snaps = d.plays.filter((p) => (p.kind === 'pass' || p.kind === 'rush') && p.down > 0 && !p.noPlay);
+  const yards = first ? Math.round(first.ytg - left) : 0;
   return (
     <div class="driveline" style={teamVars(t)}>
       <Icon name="ball" size={14} />
@@ -999,7 +1000,9 @@ function DriveLine({ g, d, left, children }: { g: Game; d: Drive | undefined; le
           <span>
             {snaps.length} play{snaps.length === 1 ? '' : 's'}
           </span>
-          <span>{Math.round(first.ytg - left)} yds</span>
+          <span>
+            {yards} yd{Math.abs(yards) === 1 ? '' : 's'}
+          </span>
         </>
       ) : (
         <span>first snap next</span>
