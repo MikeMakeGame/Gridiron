@@ -13,6 +13,7 @@ describe('a play in a list', () => {
       'Q.Testman pass deep middle to W.Wideout for 46 yards, TOUCHDOWN [D.Rusher].',
     );
     expect(shortPlay('(No Huddle, Shotgun) Q.Testman sacked at AWY 30 for -6 yards (D.Rusher).')).toBe('Q.Testman sacked at AWY 30 for -6 yards (D.Rusher).');
+    expect(shortPlay(' (Shotgun) R.Runner left tackle pushed ob at HOM 21 for 58 yards (L.Backer).')).toBe('R.Runner left tackle pushed ob at HOM 21 for 58 yards (L.Backer).'); // a live game's newest
     expect(shortPlay("K.Leg 38 yard field goal is GOOD, Center-L.Snap, Holder-H.O'Old.")).toBe('K.Leg 38 yard field goal is GOOD.');
     expect(shortPlay('T.Tackle reported in as eligible. R.Runner right guard to HOM 35 for 5 yards (L.Backer).')).toBe('R.Runner right guard to HOM 35 for 5 yards (L.Backer).');
   });

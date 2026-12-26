@@ -57,10 +57,10 @@ export function smallLogo(url: string, px = 64): string {
 
 /** ESPN's play text with the parts a list can spare left out: the formation (a direct snap included), who snapped and
  *  held a kick, who reported as eligible, and an extra point that was good (a miss is an event of its own). The full
- *  text shows once the play is picked. */
+ *  text shows once the play is picked. A live game's newest play starts with a space until ESPN goes over it. */
 export function shortPlay(text: string): string {
   return text
-    .replace(/^(?:\([^)]*\b(?:Shotgun|No Huddle|formation)\b[^)]*\)\s*|[\w.'-]+(?:,? (?:and )?[\w.'-]+)* reported in as eligible\.\s*|Direct snap to \S+\s+)+/i, '')
+    .replace(/^\s*(?:\([^)]*\b(?:Shotgun|No Huddle|formation)\b[^)]*\)\s*|[\w.'-]+(?:,? (?:and )?[\w.'-]+)* reported in as eligible\.\s*|Direct snap to \S+\s+)*/i, '')
     .replace(/, Center-[\w.'-]*[\w'-](?:, Holder-[\w.'-]*[\w'-])?/g, '')
     .replace(/\s+[\w.'-]+ extra point is GOOD\.?/i, '');
 }
