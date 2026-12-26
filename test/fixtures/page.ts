@@ -95,7 +95,7 @@ export class El extends Target {
     return el;
   }
   setAttribute(k: string, v: unknown) {
-    this.attrs.set(k, String(v));
+    this.attrs.set(this.namespaceURI === XHTML ? k.toLowerCase() : k, String(v));
   }
   removeAttribute(k: string) {
     this.attrs.delete(k);

@@ -192,9 +192,13 @@ export function GameCard({ e, wide, underDay }: { e: EspnEvent; wide?: boolean; 
   const showScore = st === 'in' || done;
   // Broadcast only: no betting lines on this viewer.
   const meta = c.broadcasts?.[0]?.names?.join('/') ?? '';
+  const named = (t: TeamInfo) => (showScore ? `${t.abbr} ${t.score}` : t.abbr);
 
+  // The tile is a plain box: the game's link covers all of it, and the teams' links sit on top, beside it. A link inside
+  // a link is one a screen reader can't tell apart.
   return (
-    <a class={`sb-game is-${st === 'in' ? 'live' : st === 'pre' ? 'pre' : 'final'}${close ? ' is-close' : ''}${wide ? ' is-wide' : ''}`} href={`#/g/${e.id}`} onClick={linkTo(e.id)}>
+    <div class={`sb-game is-${st === 'in' ? 'live' : st === 'pre' ? 'pre' : 'final'}${close ? ' is-close' : ''}${wide ? ' is-wide' : ''}`}>
+      <a class="sb-open" href={`#/g/${e.id}`} onClick={linkTo(e.id)} aria-label={`${named(away)} at ${named(home)}, ${done ? 'final' : status}`} />
       <div class="sb-teams">
         <TeamRow t={away} showScore={showScore} poss={sit?.possession === away.id} winner={winner} />
         <TeamRow t={home} showScore={showScore} poss={sit?.possession === home.id} winner={winner} />
@@ -222,7 +226,7 @@ export function GameCard({ e, wide, underDay }: { e: EspnEvent; wide?: boolean; 
           <span class="sb-wp-home" style={{ ...teamVars(home), width: `${wp * 100}%` }} />
         </div>
       )}
-    </a>
+    </div>
   );
 }
 

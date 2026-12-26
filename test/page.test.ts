@@ -1,9 +1,10 @@
 // The real game page, opened on made-up answers in ESPN's format (test/fixtures/page.ts is the little of a browser it
 // needs): its own wiring, which the parts' tests can't see.
-import { fire, page, place, settle, type El, type TinyEvent } from './fixtures/page';
+import { fire, media, page, place, scrolls, settle, type El, type TinyEvent } from './fixtures/page';
 import { h, render } from 'preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GamePage } from '../src/components/GamePage';
+import { GameCard } from '../src/components/Scoreboard';
 import type { EspnSummary } from '../src/espn/types';
 import { isFinal } from '../src/espn/model';
 import type { EpTable } from '../src/stats/ep';
@@ -132,6 +133,71 @@ const live = (plays: number): EspnSummary => {
   s.winprobability = s.drives!.current.plays.map((p, i) => ({ playId: p.id, homeWinPercentage: 0.4 + (i % 4) / 10 }));
   return real(s);
 };
+
+describe('keys, links and motion', () => {
+  const on = () => root.querySelector('.tab[aria-selected="true"]')!;
+  const press = async (key: string, more = {}) => {
+    const e = fire(on(), 'keydown', { key, ...more });
+    await settle(50);
+    return e;
+  };
+
+  it('the arrows, Home and End move between the tabs, focus with them, and the panel names its tab', async () => {
+    await open(real(madeUpSummary()), 'story');
+    const seen: string[] = [];
+    for (const key of ['ArrowRight', 'End', 'ArrowRight', 'ArrowLeft', 'Home', 'ArrowRight']) {
+      await press(key);
+      seen.push(on().text);
+      const panel = root.querySelector('[role="tabpanel"]')!;
+      expect(on().getAttribute('aria-controls')).toBe(panel.getAttribute('id'));
+      expect(panel.getAttribute('aria-labelledby')).toBe(on().getAttribute('id'));
+      expect(page.doc.activeElement).toBe(on());
+      expect(root.querySelectorAll('.tab[tabindex="0"]').map((t) => t.text)).toEqual([on().text]);
+    }
+    expect(seen).toEqual(['Standouts', 'Players', 'Final', 'Players', 'Final', 'Story']);
+    expect((await press('ArrowLeft', { altKey: true })).defaultPrevented).toBe(false); // the browser's Back
+    expect(on().text).toBe('Story');
+  });
+
+  it('in a replay they move the tabs and leave the play alone', async () => {
+    await open(real(madeUpSummary()), 'story');
+    await click('.dock-act');
+    await click('.replay-toggle'); // pause
+    const at = root.querySelector('.replay-pos')!.text;
+    await press('ArrowRight');
+    expect([on().text, root.querySelector('.replay-pos')!.text]).toEqual(['Standouts', at]);
+    fire(root.querySelector('.surface, .tabpane')!, 'keydown', { key: 'ArrowRight' }); // anywhere else they step it
+    await settle(50);
+    expect(root.querySelector('.replay-pos')!.text).not.toBe(at);
+  });
+
+  it('a week tile’s links stand side by side, none inside another', async () => {
+    const c = live(12).header.competitions[0];
+    const e = { id: '401', date: c.date, name: '', shortName: '', status: c.status, competitions: [c] };
+    root = page.doc.body.appendChild(page.doc.createElement('div'));
+    render(h(GameCard, { e }), root as unknown as Element);
+    const teams = root.querySelectorAll('[data-team]');
+    expect(teams).toHaveLength(2);
+    expect(teams.map((t) => t.closest('a'))).toEqual([null, null]);
+    expect(root.querySelector('a')!.getAttribute('aria-label')).toBe('KC 16 at DEN 15, Q2 3:00');
+    fire(root.querySelector('a')!, 'click');
+    expect(place.hash).toBe('#/g/401');
+    fire(teams[0], 'click');
+    expect(place.hash).toBe('#/t/kc');
+  });
+
+  it('a picked row slides into view, or jumps there when the phone asks for less motion', async () => {
+    await open(real(madeUpSummary()), 'story');
+    for (const [query, how] of [['', 'smooth'], ['(prefers-reduced-motion: reduce)', 'auto']]) {
+      media.clear();
+      media.add(query);
+      fire(root.querySelectorAll('.kp').find((r) => !r.matches('.is-sel'))!, 'click');
+      await settle(50);
+      expect(scrolls.pop()?.behavior).toBe(how);
+    }
+    media.clear();
+  });
+});
 
 describe('the dots that pulse', () => {
   it('start over when a play lands, and are still otherwise', async () => {

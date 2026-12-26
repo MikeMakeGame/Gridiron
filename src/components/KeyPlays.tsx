@@ -61,7 +61,7 @@ export function KeyPlays({
     const bottom = ((document.querySelector('.react-panel') ?? document.querySelector('.dock'))?.getBoundingClientRect().top ?? window.innerHeight) - 8;
     const r = row.getBoundingClientRect();
     const by = r.top < top ? r.top - top : r.bottom > bottom ? Math.min(r.bottom - bottom, r.top - top) : 0;
-    if (by) window.scrollBy({ top: by, behavior: 'smooth' });
+    if (by) window.scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [selected]);
 
   if (!total) return <p class="empty">No scores, turnovers or big swings yet.</p>;

@@ -158,6 +158,11 @@ img { display: block; }
 .sb-game.is-live { background: var(--s1); border-left-color: var(--live); }
 .sb-game.is-close { border-left-color: var(--warn); }
 .sb-game.is-wide { grid-column: 1 / -1; }
+/* the game's link, over the whole tile; a team's own link sits on top of it */
+.sb-open { position: absolute; inset: 0; z-index: 2; }
+.sb-game .team-tap[data-team] { position: relative; z-index: 3; }
+.sb-open:focus-visible { outline: none; }
+.sb-game:has(> .sb-open:focus-visible) { outline: 2px solid var(--tx); outline-offset: 2px; }
 .sb-teams { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
 .sb-team { display: flex; align-items: center; gap: 6px; min-height: 33px; padding: 3px 11px 5px 7px; }
 .sb-team .logo { width: 25px; height: 25px; }

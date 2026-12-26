@@ -59,6 +59,10 @@ type Tab = 'now' | 'story' | 'standouts' | 'stats' | 'players';
 const TABS: Tab[] = ['now', 'story', 'standouts', 'stats', 'players'];
 const TAB_ICON: Record<Tab, IconName> = { now: 'field', story: 'chart', standouts: 'star', stats: 'bars', players: 'jersey' };
 
+/** The open tab's panel, tied to the tab that opened it, for a screen reader. */
+const PANEL_ID = 'game-panel';
+const panelFor = (t: Tab) => ({ id: PANEL_ID, role: 'tabpanel' as const, 'aria-labelledby': `tab-${t}` });
+
 const loggedFailures = new Set<string>();
 
 /** Logs a failure once per thing and message (a feed that keeps sending the same broken data logs one line), and
@@ -322,6 +326,20 @@ export function GamePage({ id }: { id: string }) {
     }
     window.scrollTo(0, 0);
   };
+  // On the row of tabs the arrows, Home and End move between them, as a screen reader's reader expects; the keys stop
+  // there, or in a replay the arrows would step a play as well.
+  const onTabKey = (e: KeyboardEvent) => {
+    if (!g || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const reach = unplayed(g) ? TABS.slice(0, 1) : TABS;
+    const at = reach.indexOf(tab);
+    const to = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: reach.length - 1 }[e.key];
+    if (to == null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const next = reach[(to + reach.length) % reach.length];
+    if (next !== tab) pickTab(next);
+    ((e.currentTarget as HTMLElement).children[TABS.indexOf(next)] as HTMLElement).focus({ preventScroll: true });
+  };
   // A sideways flick steps to the tab beside the open one (../hooks/useSwipe). Before kickoff there is only one.
   useSwipe((dir) => {
     const to = TABS[TABS.indexOf(tab) + dir];
@@ -462,13 +480,17 @@ export function GamePage({ id }: { id: string }) {
                 fixed to the bottom of the screen all the same. */}
             <Dock
               tabs={
-                <div class="tabs" role="tablist" aria-label="Game">
+                <div class="tabs" role="tablist" aria-label="Game" onKeyDown={onTabKey}>
                   {TABS.map((t) => (
                     <button
                       key={t}
+                      id={`tab-${t}`}
                       role="tab"
                       class={`tab${tab === t ? ' is-on' : ''}`}
                       aria-selected={tab === t}
+                      aria-controls={tab === t ? PANEL_ID : undefined}
+                      // One stop for the Tab key, the open one; the arrows do the rest (onTabKey).
+                      tabIndex={tab === t ? 0 : -1}
                       // Before kickoff there's nothing behind the other four.
                       disabled={unkicked && t !== 'now'}
                       onClick={() => pickTab(t)}
@@ -538,9 +560,9 @@ export function GamePage({ id }: { id: string }) {
             {replayStuck && <p class="feed-note" role="status">The replay can't go past this play: ESPN's data for the next one doesn't read.</p>}
 
             {tab === 'now' && (
-              <TabGuard key="now" name={tabLabel('now', g)} retryKey={read.acceptedAt} polling={poll.polling}>
+              <TabGuard key="now" tab="now" name={tabLabel('now', g)} retryKey={read.acceptedAt} polling={poll.polling}>
                 {() => (
-                  <section class="surface" role="tabpanel">
+                  <section class="surface" {...panelFor('now')}>
                     {unkicked && <Preview g={g} data={read.data} />}
                     {g.state === 'post' && !g.truncated && <LineScore g={g} />}
                     {pivot && drawable(pivot) && <Field g={g} spot={null} play={pivot} />}
@@ -621,9 +643,9 @@ export function GamePage({ id }: { id: string }) {
             )}
 
             {tab === 'story' && (
-              <TabGuard key="story" name="Story" retryKey={read.acceptedAt} polling={poll.polling}>
+              <TabGuard key="story" tab="story" name="Story" retryKey={read.acceptedAt} polling={poll.polling}>
                 {() => (
-                  <section class="tabpane is-story" role="tabpanel">
+                  <section class="tabpane is-story" {...panelFor('story')}>
                     {/* The chart, its rail and the chips stay pinned under the score bar while the list scrolls beneath them. */}
                     <div class="story">
                       <div class="story-pin" ref={pinRef}>
@@ -686,9 +708,9 @@ export function GamePage({ id }: { id: string }) {
             )}
 
             {tab === 'standouts' && (
-              <TabGuard key="standouts" name="Standouts" retryKey={read.acceptedAt} polling={poll.polling}>
+              <TabGuard key="standouts" tab="standouts" name="Standouts" retryKey={read.acceptedAt} polling={poll.polling}>
                 {() => (
-                  <section class="tabpane" role="tabpanel">
+                  <section class="tabpane" {...panelFor('standouts')}>
                     <Standouts g={g} base={base} epReady={!!ep} opens={replay == null} />
                   </section>
                 )}
@@ -696,9 +718,9 @@ export function GamePage({ id }: { id: string }) {
             )}
 
             {tab === 'stats' && (
-              <TabGuard key="stats" name="Stats" retryKey={read.acceptedAt} polling={poll.polling}>
+              <TabGuard key="stats" tab="stats" name="Stats" retryKey={read.acceptedAt} polling={poll.polling}>
                 {() => (
-                  <section class="tabpane" role="tabpanel">
+                  <section class="tabpane" {...panelFor('stats')}>
                     <BaselineSwitch base={base} id={baseId} onPick={pickBase} />
                     {!g.truncated && <TeamStats g={g} avg={avg} />}
                     {g.plays.length > 0 && (
@@ -720,9 +742,9 @@ export function GamePage({ id }: { id: string }) {
             )}
 
             {tab === 'players' && (
-              <TabGuard key="players" name="Players" retryKey={read.acceptedAt} polling={poll.polling}>
+              <TabGuard key="players" tab="players" name="Players" retryKey={read.acceptedAt} polling={poll.polling}>
                 {() => (
-                  <section class="tabpane" role="tabpanel">
+                  <section class="tabpane" {...panelFor('players')}>
                     <Players g={g} avg={avg} onPick={pickBase} />
                   </section>
                 )}
@@ -796,14 +818,14 @@ function Guard({
 
 /** One tab's boundary: a crash shows "Try again" in the tab's place and resets only that tab; the score bar, the pill
  *  and the polling carry on. */
-function TabGuard({ name, retryKey, polling, children }: { name: string; retryKey: unknown; polling: boolean; children: () => ComponentChildren }) {
+function TabGuard({ tab, name, retryKey, polling, children }: { tab: Tab; name: string; retryKey: unknown; polling: boolean; children: () => ComponentChildren }) {
   return (
     <Guard
       name={`${name} tab`}
       retryKey={retryKey}
       polling={polling}
       fallback={(retry, willRetry) => (
-        <section class="tabpane tab-crash" role="tabpanel">
+        <section class="tabpane tab-crash" {...panelFor(tab)}>
           <p class="error">
             Something in ESPN's data broke the {name} tab.{willRetry ? ' It tries once more when a newer update reads.' : ''}
           </p>
