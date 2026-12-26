@@ -2,8 +2,27 @@
 import { useState } from 'preact/hooks';
 import type { Drive, Game, Play } from '../espn/model';
 import { periodLabel } from '../espn/model';
+import type { MomentKind } from '../stats/moments';
 import { teamVars } from '../format';
 import { Epa, offenseAbbr, WpDelta } from './Badges';
+import { StoryIcon } from './StoryIcons';
+
+/** The story's mark for how a drive ended (./StoryIcons); a drive that just ran out of time, or is still going, keeps
+ *  its own small cap. */
+function endMark(d: Drive): MomentKind | null {
+  switch (d.cap) {
+    case 'td':
+    case 'fg':
+    case 'miss':
+    case 'punt':
+    case 'downs':
+      return d.cap;
+    case 'to':
+      return /^INT/.test(d.resultCode) ? 'int' : /^(SF|SAF)/.test(d.resultCode) ? 'safety' : 'fumble';
+    default:
+      return null;
+  }
+}
 
 export function Drives({ g, fresh }: { g: Game; fresh: Set<string> }) {
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -40,6 +59,7 @@ function DriveRow({ g, d, open, onToggle, fresh }: { g: Game; d: Drive; open: bo
   const hi = Math.min(100, Math.max(d.startPos, d.endPos));
   const back = d.endPos < d.startPos;
   const plays = d.plays.filter((p) => p.kind !== 'kick');
+  const mark = endMark(d);
   return (
     <div class={`drive-wrap${open ? ' is-open' : ''}`}>
       <button class={`drive${open ? ' is-open' : ''}${d.isLive ? ' is-live' : ''}`} style={teamVars(t)} onClick={onToggle} aria-expanded={open}>
@@ -51,7 +71,13 @@ function DriveRow({ g, d, open, onToggle, fresh }: { g: Game; d: Drive; open: bo
         </span>
         <span class="drive-track">
           <span class={`drive-bar${back ? ' is-back' : ''}`} style={{ left: `${lo}%`, width: `${Math.max(0.8, hi - lo)}%` }} />
-          <span class={`drive-cap cap-${d.cap}`} style={{ left: `${d.endPos}%` }} />
+          {mark ? (
+            <span class={`drive-cap cap-${d.cap} mk is-static mk-${mark}`} style={{ left: `${d.endPos}%` }}>
+              <StoryIcon kind={mark} />
+            </span>
+          ) : (
+            <span class={`drive-cap cap-${d.cap}`} style={{ left: `${d.endPos}%` }} />
+          )}
         </span>
         <span class="drive-res">
           {d.isLive ? 'NOW' : d.resultCode}

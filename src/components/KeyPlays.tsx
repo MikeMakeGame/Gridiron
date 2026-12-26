@@ -10,6 +10,7 @@ import type { Clip } from '../espn/clips';
 import { GROUP_LABEL, GROUP_SHAPE, GROUPS, type MomentGroup, type StoryRow } from '../stats/moments';
 import { fillClass, shortPlay, teamVars } from '../format';
 import { WpDelta } from './Badges';
+import { StoryIcon } from './StoryIcons';
 
 export function KeyPlays({
   g,
@@ -75,7 +76,7 @@ export function KeyPlays({
         return (
           <li key={m.key} data-play={m.play.id} class={`kp kp-${m.kind}${on ? ' is-sel' : ''}`} style={teamVars(t)} onClick={toggle}>
             <span class={`mk mk-${m.kind} is-static`} aria-hidden="true">
-              <span class="mk-shape" />
+              <StoryIcon kind={m.kind} />
             </span>
             {/* The row's text is its button for a keyboard or a screen reader (the clip link beside it stays its own
                 control); a pointer can tap anywhere on the row. */}
@@ -120,7 +121,7 @@ export function KeyPlays({
   );
 }
 
-/** One chip per kind of event, with its marker shape and how many this game has; a chip with none is left out. */
+/** One chip per kind of event, with its mark and how many this game has; a chip with none is left out. */
 export function StoryFilters({ on, counts, onToggle }: { on: ReadonlySet<MomentGroup>; counts: Record<MomentGroup, number>; onToggle: (g: MomentGroup) => void }) {
   const shown = GROUPS.filter((k) => counts[k] > 0);
   if (!shown.length) return null;
@@ -129,7 +130,7 @@ export function StoryFilters({ on, counts, onToggle }: { on: ReadonlySet<MomentG
       {shown.map((k) => (
         <button key={k} type="button" class={`chip chip-${k}${on.has(k) ? ' is-on' : ''}`} aria-pressed={on.has(k)} onClick={() => onToggle(k)}>
           <span class={`mk mk-${GROUP_SHAPE[k]} is-static`} aria-hidden="true">
-            <span class="mk-shape" />
+            <StoryIcon kind={GROUP_SHAPE[k]} />
           </span>
           {GROUP_LABEL[k]}
           <span class="chip-n">{counts[k]}</span>

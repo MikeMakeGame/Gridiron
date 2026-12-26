@@ -40,16 +40,16 @@
 /* accent = team primary, lifted on night (or pulled darker on day). Fallback is the raw colour. The numbers (.64 and
    1.35, .46 and 1.1) are LINE in src/espn/colors.ts (a test checks they match). When the home side's lines would read
    as the away side's, its --ta-ln / --ta-ld set their lightness instead (colors.ts liftFor): lightness, never hue. */
-.sb-team, .sbar-team, .drive, .pl-team, .nums-head .v, .wp-label, .sb-wp-away, .sb-wp-home, .wpd, .spark,
+.sb-team, .sbar-team, .drive, .pl-team, .nums-head .v, .wp-label, .sb-wp-away, .sb-wp-home, .wpd, .spark, .wp-area,
 .fld-team, .fld-ez, .cmp-team, .cmp-v, .cmp-half i, .tk, .tally-side, .tally-lead, .mk, .kp, .wp-dot, .driveline, .so-card {
   --ta: var(--tc, #9aa3ad);
 }
 @supports (color: oklch(from red l c h)) {
-  .sb-team, .sbar-team, .drive, .pl-team, .nums-head .v, .wp-label, .sb-wp-away, .sb-wp-home, .wpd, .spark,
+  .sb-team, .sbar-team, .drive, .pl-team, .nums-head .v, .wp-label, .sb-wp-away, .sb-wp-home, .wpd, .spark, .wp-area,
   .fld-team, .fld-ez, .cmp-team, .cmp-v, .cmp-half i, .tk, .tally-side, .tally-lead, .mk, .kp, .wp-dot, .driveline, .so-card {
     --ta: oklch(from var(--tc, #9aa3ad) var(--ta-ln, max(l, .64)) calc(c * 1.35) h);
   }
-  :root[data-theme="day"] :is(.sb-team, .sbar-team, .drive, .pl-team, .nums-head .v, .wp-label, .sb-wp-away, .sb-wp-home, .wpd, .spark,
+  :root[data-theme="day"] :is(.sb-team, .sbar-team, .drive, .pl-team, .nums-head .v, .wp-label, .sb-wp-away, .sb-wp-home, .wpd, .spark, .wp-area,
   .fld-team, .fld-ez, .cmp-team, .cmp-v, .cmp-half i, .tk, .tally-side, .tally-lead, .mk, .kp, .wp-dot, .driveline, .so-card) {
     --ta: oklch(from var(--tc, #5c6570) var(--ta-ld, min(l, .46)) calc(c * 1.1) h);
   }
@@ -407,6 +407,7 @@ img { display: block; }
 .wp-q.odd { fill-opacity: .045; }
 .wp-mid { stroke: var(--tx3); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
 .wp-qlabel { font: 700 9px var(--disp); letter-spacing: .1em; fill: var(--tx3); }
+.wp-area { fill: var(--ta); fill-opacity: .3; } /* the side the line is on, in that side's colour */
 .wp-line { fill: none; stroke: var(--tx); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .wp-now { fill: var(--tx); stroke: var(--tx); stroke-opacity: .5; stroke-width: 0; }
 .wp-label { font: 700 11px var(--disp); letter-spacing: .14em; fill: var(--ta); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
@@ -555,46 +556,33 @@ img { display: block; }
 .tk { flex: 1; height: 10px; background: var(--ta); border-radius: 1px; }
 .tk.away + .tk.home { margin-left: 6px; }
 
-/* the timeline rail under the win-probability chart: one marker per key play, shaped like the drive caps */
-.wp-rail { position: relative; height: 38px; margin-top: 4px; border-top: 1px solid var(--line); }
-.wp-guide { stroke: var(--tx3); stroke-width: 1; stroke-opacity: .35; stroke-dasharray: 2 3; }
-.wp-guide.is-sel { stroke: var(--tx); stroke-opacity: .8; stroke-dasharray: none; }
+/* the two rails along the win-probability chart, the home team's above it and the away team's below: one mark per key
+   play, a guide from it to the play's spot on the line */
+.wp-rail { position: relative; height: 26px; }
+.wp-guide { stroke: var(--tx3); stroke-width: 1; stroke-opacity: .45; stroke-dasharray: 2 3; }
+.wp-guide.is-sel { stroke: var(--tx); stroke-opacity: .9; stroke-dasharray: none; }
 .wp-dot { fill: var(--ta); stroke: var(--bg); stroke-width: 1.5; }
+/* a mark: components/StoryIcons draws it, this colours it. Points wear the team's own fill, a lost ball is red, a kick
+   that failed amber, and the rest the team's line colour; every kind has its own outline, so none needs its colour. */
 .mk {
-  position: absolute; top: 3px; width: 32px; height: 32px; margin-left: -16px;
-  display: grid; place-items: center; border-radius: 50%;
+  position: absolute; top: -3px; width: 32px; height: 32px; margin-left: -16px;
+  display: grid; place-items: center; border-radius: 50%; color: var(--ta); --mk-cut: var(--bg);
 }
 .mk.is-static { position: relative; top: 0; margin: 0; }
-.mk:hover:not(.is-static), .mk.is-sel { background: rgb(var(--sheen) / .1); }
-.mk.is-sel { box-shadow: inset 0 0 0 1.5px var(--tx); }
-.mk-shape { display: block; width: 15px; height: 15px; position: relative; }
-.mk-td .mk-shape { border-radius: 50%; background: var(--ta); box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--ta); width: 13px; height: 13px; }
-.mk-safety .mk-shape { border-radius: 50%; background: var(--ta); width: 11px; height: 11px; }
-.mk-fg .mk-shape { clip-path: polygon(50% 0, 100% 100%, 0 100%); background: var(--ta); width: 16px; }
-.mk-miss .mk-shape { clip-path: polygon(50% 0, 100% 100%, 0 100%); background: var(--warn); width: 16px; }
-.mk-miss .mk-shape::after { content: ""; position: absolute; inset: 5px 4.5px 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); background: var(--bg); }
-.mk-int .mk-shape::before, .mk-int .mk-shape::after, .mk-fumble .mk-shape::before, .mk-fumble .mk-shape::after,
-.mk-muff .mk-shape::before, .mk-muff .mk-shape::after {
-  content: ""; position: absolute; left: 6px; top: -1px; width: 3px; height: 17px; background: var(--bad); transform: rotate(45deg);
-}
-.mk-int .mk-shape::after, .mk-fumble .mk-shape::after, .mk-muff .mk-shape::after { transform: rotate(-45deg); }
-/* the story's other events */
-.mk-fourth-go .mk-shape { width: 12px; height: 12px; background: var(--ta); }
-.mk-two-pt .mk-shape { width: 13px; height: 13px; border-radius: 50%; box-shadow: inset 0 0 0 3px var(--ta); }
-.mk-xp-miss .mk-shape { width: 11px; height: 10px; clip-path: polygon(50% 0, 100% 100%, 0 100%); background: var(--warn); }
-.mk-punt-block .mk-shape { width: 11px; height: 11px; transform: rotate(45deg); box-shadow: inset 0 0 0 3px var(--warn); }
-.mk-punt .mk-shape { width: 15px; height: 8px; border-radius: 8px 8px 0 0; box-shadow: inset 0 0 0 2px var(--ta); } /* the kick's arc */
-.mk-sack .mk-shape { width: 10px; height: 10px; transform: rotate(45deg); background: var(--ta); }
-.mk-penalty .mk-shape { width: 12px; height: 11px; background: var(--gain); clip-path: polygon(0 0, 100% 0, 75% 50%, 100% 100%, 0 100%); } /* a flag */
-.mk-injury .mk-shape::before, .mk-injury .mk-shape::after { content: ""; position: absolute; background: var(--warn); }
-.mk-injury .mk-shape::before { left: 5px; top: 1px; width: 5px; height: 13px; }
-.mk-injury .mk-shape::after { left: 1px; top: 5px; width: 13px; height: 5px; }
-.mk-downs .mk-shape { box-shadow: inset 0 0 0 3px var(--warn); width: 13px; height: 13px; }
-.mk-swing .mk-shape { width: 5px; height: 16px; background: var(--ta); border-radius: 1px; }
-.mk-clip .mk-shape { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--tx2); }
-.mk-clip .mk-shape::after { content: ""; position: absolute; left: 6px; top: 4.5px; border: solid transparent; border-width: 3.5px 0 3.5px 5.5px; border-left-color: var(--tx2); }
+.mk:hover:not(.is-static), .mk.is-sel { background: rgb(var(--sheen) / .12); }
+.mk.is-sel { box-shadow: inset 0 0 0 1.5px var(--tx); z-index: 1; }
+.mk-shape { display: block; width: 18px; height: 18px; overflow: visible; }
+.mk-td, .mk-fg, .mk-safety, .mk-two-pt { color: var(--fill, var(--ta)); --mk-cut: var(--on-fill, var(--on-ta)); }
+.mk-int, .mk-fumble, .mk-muff, .mk-downs { color: var(--bad); --mk-cut: var(--on-bad); }
+.mk-miss, .mk-xp-miss, .mk-punt-block, .mk-injury { color: var(--warn); }
+.mk-penalty { color: var(--gain); }
+.mk-clip { color: var(--tx2); }
+/* the solid ones are the plays that turn a game: a touch bigger, with an edge so a navy one still ends on black */
+.mk-plate { stroke: var(--mk-edge); stroke-width: 1.2; }
+.mk { --mk-edge: rgb(var(--sheen) / .3); }
+:is(.mk-td, .mk-fg, .mk-safety, .mk-two-pt, .mk-int, .mk-fumble, .mk-muff, .mk-downs) .mk-shape { width: 20px; height: 20px; }
 /* a play with a highlight clip: a small film dot on its marker */
-.mk-film { position: absolute; top: 2px; right: 2px; width: 9px; height: 9px; border-radius: 50%; background: var(--tx); box-shadow: 0 0 0 1.5px var(--bg); }
+.mk-film { position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--tx); box-shadow: 0 0 0 1.5px var(--bg); }
 
 /* key plays: the rail's markers as a list */
 .keyplays { list-style: none; margin: 0; padding: 0; }
@@ -605,7 +593,10 @@ img { display: block; }
 .kp > .clip { margin-left: 10px; }
 .kp:hover { background: var(--s1); }
 .kp.is-sel { background: var(--s1); box-shadow: inset 3px 0 0 var(--ta); }
-.kp > .mk { margin-top: -4px; }
+/* the list has room for a bigger mark than the rail; it hangs from the row's first line */
+.kp > .mk { width: 26px; height: 26px; margin-top: -1px; }
+.kp > .mk .mk-shape { width: 21px; height: 21px; }
+.kp > :is(.mk-td, .mk-fg, .mk-safety, .mk-two-pt, .mk-int, .mk-fumble, .mk-muff, .mk-downs) .mk-shape { width: 25px; height: 25px; }
 /* the head runs the row's width; under it the text, and the swing at the right edge, level with its first line */
 .kp-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 4px; align-items: start; }
 .kp-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
@@ -651,8 +642,8 @@ img { display: block; }
 /* a short screen (.is-short on .app, re-decided only when the width changes too, as on a rotation; not a height media
    query, which iOS flips mid-scroll as its toolbar collapses) */
 .is-short .story-pin { padding-top: 5px; padding-bottom: 6px; }
-.is-short .story-pin .wp-rail { height: 32px; }
-.is-short .story-pin .wp-rail .mk { top: 0; }
+.is-short .story-pin .wp-rail { height: 24px; }
+.is-short .story-pin .wp-rail .mk { top: -4px; }
 /* the score bar plus the pin would take too much of the screen (a phone in landscape; PIN_MAX_SHARE in hooks/usePoll):
    the chart scrolls away */
 .is-unpinned .story-pin { position: static; }
@@ -664,7 +655,7 @@ img { display: block; }
 .chips::-webkit-scrollbar { display: none; }
 @media (min-width: 540px) { .chips { flex-wrap: wrap; overflow: visible; } }
 .chip {
-  flex: none; display: inline-flex; align-items: center; gap: 3px; height: 34px; padding: 0 9px 0 4px;
+  flex: none; display: inline-flex; align-items: center; gap: 3px; height: 34px; padding: 0 8px 0 3px;
   font: 700 13px/1 var(--disp); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap;
   color: var(--tx3); border: 1px dashed var(--line2); border-radius: 17px;
 }
@@ -673,9 +664,9 @@ img { display: block; }
 .chip.is-on { color: var(--tx); background: var(--s2); border: 1px solid var(--tx3); }
 .chip-n { margin-left: 3px; font-weight: 500; color: var(--tx3); }
 .chip.is-on .chip-n { color: var(--tx2); }
-.chips .chip .mk { width: 24px; height: 24px; --ta: var(--tx3); }
+.chips .chip .mk { width: 24px; height: 24px; --ta: var(--tx3); --mk-edge: transparent; }
 .chips .chip.is-on .mk { --ta: var(--tx); }
-.chips .mk-shape { scale: .75; }
+.chips .chip .mk .mk-shape { width: 18px; height: 18px; }
 
 /* the zoom: a Zoom / Full button above the chart and, while zoomed, an overview strip of the whole game under the rail
    with the chart's window drawn on it */
@@ -847,15 +838,10 @@ img { display: block; }
   position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px;
   background: var(--tx); box-shadow: 0 0 0 2px var(--bg); z-index: 1;
 }
-.cap-td { border-radius: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; background: var(--hi); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ta); }
-.cap-fg { clip-path: polygon(50% 0, 100% 100%, 0 100%); background: var(--tx); box-shadow: none; }
-.cap-miss { clip-path: polygon(50% 0, 100% 100%, 0 100%); background: var(--warn); box-shadow: none; }
-.cap-miss::after { content: ""; position: absolute; inset: 5px 4px 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); background: var(--s2); }
-.cap-punt { border-radius: 50%; background: var(--s2); box-shadow: inset 0 0 0 2px var(--tx2), 0 0 0 2px var(--bg); width: 12px; height: 12px; margin: -6px 0 0 -6px; }
-.cap-to { background: none; box-shadow: none; }
-.cap-to::before, .cap-to::after { content: ""; position: absolute; left: 7px; top: -1px; width: 3px; height: 18px; background: var(--bad); transform: rotate(45deg); }
-.cap-to::after { transform: rotate(-45deg); }
-.cap-downs { background: none; box-shadow: inset 0 0 0 3px var(--warn), 0 0 0 2px var(--bg); width: 14px; height: 14px; margin: -7px 0 0 -7px; }
+/* an end the story has a mark for wears it, on a disc of page so the track never runs through it */
+.drive-cap.mk { position: absolute; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: var(--bg); box-shadow: none; }
+.drive-cap.mk .mk-shape { width: 20px; height: 20px; }
+.drive-cap.mk-punt { color: var(--tx2); }
 .cap-other { width: 10px; height: 10px; margin: -5px 0 0 -5px; background: var(--s2); box-shadow: inset 0 0 0 2px var(--tx3), 0 0 0 2px var(--bg); }
 .cap-half { background: linear-gradient(90deg, var(--tx2) 0 3px, transparent 3px 7px, var(--tx2) 7px 10px); box-shadow: none; width: 10px; margin-left: -5px; }
 .cap-live { border-radius: 50%; background: var(--ta); box-shadow: 0 0 0 2px var(--hi); }

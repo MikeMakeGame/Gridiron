@@ -378,8 +378,10 @@ export const RAIL_GAP = 14;
 
 /** Where each marker sits on the rail (`at` gives a marker's true x). Every score, turnover and stop on downs keeps
  *  its marker: close ones are nudged apart instead of dropped (a field goal two minutes after a fumble used to vanish
- *  from the rail on a phone, 153 scores over the 2026 cache). Anything else is kept only where it has room. */
-export function railMarks(ms: Moment[], at: (m: Moment) => number, width: number): { m: Moment; px: number }[] {
+ *  from the rail on a phone, 153 scores over the 2026 cache). Anything else is kept only where it has room (RAIL_GAP
+ *  from its neighbours). `gap`: how far apart two markers end up at least, px (the chart's two lanes hold half the marks
+ *  each, so theirs is wider). */
+export function railMarks(ms: Moment[], at: (m: Moment) => number, width: number, gap = RAIL_GAP): { m: Moment; px: number }[] {
   // One marker per play: its best event.
   const best = new Map<string, Moment>();
   for (const m of ms) {
@@ -395,9 +397,9 @@ export function railMarks(ms: Moment[], at: (m: Moment) => number, width: number
   }
   kept.sort((a, b) => a.m.play.idx - b.m.play.idx);
   // Spread crowded markers: push right to keep the gap, then back from the right edge.
-  for (let i = 1; i < kept.length; i++) kept[i].px = Math.max(kept[i].px, kept[i - 1].px + RAIL_GAP);
+  for (let i = 1; i < kept.length; i++) kept[i].px = Math.max(kept[i].px, kept[i - 1].px + gap);
   if (kept.length) kept[kept.length - 1].px = Math.min(kept[kept.length - 1].px, width);
-  for (let i = kept.length - 2; i >= 0; i--) kept[i].px = Math.min(kept[i].px, kept[i + 1].px - RAIL_GAP);
+  for (let i = kept.length - 2; i >= 0; i--) kept[i].px = Math.min(kept[i].px, kept[i + 1].px - gap);
   // More than the rail can space out (a 358px rail fits about 25): overlap rather than leave the rail.
   for (const k of kept) k.px = Math.max(0, k.px);
   return kept;

@@ -1,8 +1,9 @@
 // Whole-game win probability. Home on top. Drag or tap to read any play; what it says shows above the chart, where the
-// finger doesn't cover it. Under the chart, a rail of markers for the story's events the filter chips leave on (scores,
-// turnovers, big swings, ...).
+// finger doesn't cover it. The story's events the filter chips leave on (scores, turnovers, big swings, ...) are marked
+// on two rails: the home team's along the chart's top edge, the away team's along its bottom, so where a mark sits says
+// whose it is, the same way the line does.
 // Zoomable: the Zoom button, a pinch (ctrl + wheel, or a trackpad pinch, on a desktop) and, once zoomed, the overview
-// strip under the rail, whose window drags; the rail's markers re-lay for the window. One finger on the chart still
+// strip under the chart, whose window drags; the rails' markers re-lay for the window. One finger on the chart still
 // reads plays. The window's arithmetic: ../timeline/zoom.
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { Game } from '../espn/model';
@@ -12,7 +13,8 @@ import { shortPlay, teamVars } from '../format';
 import { railMarks, type Moment } from '../stats/moments';
 import { favourite, wpStory } from '../stats/wpstory';
 import { brushDrag, brushMode, clampWin, fullWin, isFullWin, pinchWin, toSec, toX, zoomAround, type BrushMode, type Win } from '../timeline/zoom';
-import { BRUSH_EDGE_PX, BRUSH_H, BRUSH_H_SHORT, BRUSH_KEY_STEP, QUARTER_LABEL_MIN_SHARE, ZOOM_BUTTON_FACTOR, ZOOM_WHEEL_STEP } from '../tuning';
+import { BRUSH_EDGE_PX, BRUSH_H, BRUSH_H_SHORT, BRUSH_KEY_STEP, LANE_GAP, QUARTER_LABEL_MIN_SHARE, ZOOM_BUTTON_FACTOR, ZOOM_WHEEL_STEP } from '../tuning';
+import { StoryIcon } from './StoryIcons';
 
 export function WpChart({
   g,
@@ -40,7 +42,7 @@ export function WpChart({
   // The overview strip is narrower than the chart (the Zoom button sits beside it), so it measures itself.
   const [brushRef, bw] = useWidth<HTMLDivElement>();
   // On a short screen the pinned chart gives up height so the list under it keeps most of the screen.
-  const H = short ? 64 : 96;
+  const H = short ? 58 : 84;
   const BH = short ? BRUSH_H_SHORT : BRUSH_H;
   const pts = g.plays.filter((p) => p.wpHome != null);
   // The whole game, overtime included (../espn/model `regulationSec` grows with the periods played).
@@ -188,6 +190,13 @@ export function WpChart({
     e.stopPropagation();
   };
 
+  // "50%" sits on its rule where the line is furthest from it, so the two never cross.
+  const midLabel = () => {
+    const room = (at: number) => Math.min(...pts.filter((p) => Math.abs(x(p.gameSec) - at) < 20).map((p) => Math.abs(y(p.wpHome!) - y(0.5) + 6)), H);
+    const [best] = [0.98, 0.8, 0.6, 0.4, 0.2].map((f) => ({ at: f * w, room: room(f * w - 10) })).sort((a, b) => b.room - a.room);
+    return { x: best.at, y: y(0.5) - 3, 'text-anchor': 'end' as const };
+  };
+
   const zoomButton = () => {
     if (zoomed) return setZoom(null);
     const sel = selected ? g.plays.find((p) => p.id === selected) : null;
@@ -199,9 +208,14 @@ export function WpChart({
   const story = wpStory(g);
   const done = g.state === 'post';
   // Every score keeps its marker; crowded ones are nudged apart, and the guide line runs from the play's true spot
-  // on the chart to its marker. Zoomed, only the window's plays are on the rail, spread over its width.
-  const rail = w ? railMarks(marks.filter((m) => inWin(m.play.gameSec)), (m: Moment) => x(m.play.gameSec), w) : [];
+  // on the chart to its marker. Zoomed, only the window's plays are on the rails, spread over their width.
+  const lane = (home: boolean) =>
+    w ? railMarks(marks.filter((m) => inWin(m.play.gameSec) && (m.teamId === g.home.id) === home), (m: Moment) => x(m.play.gameSec), w, LANE_GAP) : [];
+  const lanes = { home: lane(true), away: lane(false) };
+  const all = [...lanes.home.map((k) => ({ ...k, edge: 0 })), ...lanes.away.map((k) => ({ ...k, edge: H }))];
   const clipId = `wpclip-${g.id}`;
+  // The line down to the 50% rule, filled in the colour of whoever it favours.
+  const area = d ? `${d} L${x(last.gameSec).toFixed(1)},${y(0.5)} L${x(0).toFixed(1)},${y(0.5)} Z` : '';
   // The overview strip draws the whole game.
   const bx = (s: number) => (s / span) * bw;
   const by = (wp: number) => 2 + (1 - wp) * (BH - 4);
@@ -236,6 +250,7 @@ export function WpChart({
           </button>
         )}
       </div>
+      {marks.length > 0 && <Rail side="home" g={g} lane={lanes.home} selected={selected} clipIds={clipIds} reactIds={reactIds} onPick={onMarker ?? onSelect} />}
       <div
         class="wpchart"
         ref={chartRef}
@@ -253,6 +268,12 @@ export function WpChart({
               <clipPath id={clipId}>
                 <rect x={0} y={-8} width={w} height={H + 16} />
               </clipPath>
+              <clipPath id={`${clipId}-home`}>
+                <rect x={0} y={0} width={w} height={y(0.5)} />
+              </clipPath>
+              <clipPath id={`${clipId}-away`}>
+                <rect x={0} y={y(0.5)} width={w} height={H - y(0.5)} />
+              </clipPath>
             </defs>
             <g clip-path={`url(#${clipId})`}>
               {Array.from({ length: quarters }, (_, i) => (
@@ -269,12 +290,14 @@ export function WpChart({
                   </text>
                 );
               })}
+              {area && <path class="wp-area" style={teamVars(g.home)} d={area} clip-path={`url(#${clipId}-home)`} />}
+              {area && <path class="wp-area" style={teamVars(g.away)} d={area} clip-path={`url(#${clipId}-away)`} />}
               <line class="wp-mid" x1={0} x2={w} y1={y(0.5)} y2={y(0.5)} />
-              {rail.map(({ m, px }) => (
-                <line key={`g${m.key}`} class={`wp-guide${m.play.id === selected ? ' is-sel' : ''}`} x1={x(m.play.gameSec)} x2={px} y1={y(m.play.wpHome ?? 0.5)} y2={H} />
+              {all.map(({ m, px, edge }) => (
+                <line key={`g${m.key}`} class={`wp-guide${m.play.id === selected ? ' is-sel' : ''}`} x1={x(m.play.gameSec)} x2={px} y1={y(m.play.wpHome ?? 0.5)} y2={edge} />
               ))}
               {d && <path class="wp-line" d={d} />}
-              {rail.map(({ m }) =>
+              {all.map(({ m }) =>
                 m.play.wpHome != null ? (
                   <circle key={`d${m.key}`} class="wp-dot" style={teamVars(m.teamId === g.home.id ? g.home : g.away)} cx={x(m.play.gameSec)} cy={y(m.play.wpHome)} r={m.kind === 'swing' ? 2.5 : 3.5} />
                 ) : null,
@@ -282,7 +305,7 @@ export function WpChart({
               {last && <circle class="wp-now" cx={x(last.gameSec)} cy={y(last.wpHome!)} r={4} />}
               {sel && <line class="wp-pick" x1={x(sel.gameSec)} x2={x(sel.gameSec)} y1={0} y2={H} />}
             </g>
-            <text class="wp-qlabel" x={w - 2} y={y(0.5) - 3} text-anchor="end">
+            <text class="wp-qlabel is-mid" {...midLabel()}>
               50%
             </text>
             {last && !done && inWin(last.gameSec) && (
@@ -307,24 +330,7 @@ export function WpChart({
           </svg>
         )}
       </div>
-      {rail.length > 0 && (
-        <div class="wp-rail" aria-label="Key plays">
-          {rail.map(({ m, px }) => (
-            <button
-              key={m.key}
-              class={`mk mk-${m.kind}${m.play.id === selected ? ' is-sel' : ''}`}
-              style={{ left: `${px}px`, ...teamVars(m.teamId === g.home.id ? g.home : g.away) }}
-              onClick={() => (onMarker ?? onSelect)?.(m.play.id === selected ? null : m.play.id)}
-              aria-label={`${m.label}, ${periodLabel(m.play.period)} ${m.play.clock}${reactIds?.has(m.play.id) ? ', streamer reactions' : ''}`}
-              title={`${m.label} · ${periodLabel(m.play.period)} ${m.play.clock}`}
-            >
-              <span class="mk-shape" />
-              {clipIds?.has(m.play.id) && m.kind !== 'clip' && <span class="mk-film" aria-hidden="true" />}
-              {reactIds?.has(m.play.id) && <span class="mk-react" aria-hidden="true" />}
-            </button>
-          ))}
-        </div>
-      )}
+      {marks.length > 0 && <Rail side="away" g={g} lane={lanes.away} selected={selected} clipIds={clipIds} reactIds={reactIds} onPick={onMarker ?? onSelect} />}
       {/* The whole game with the chart's window on it: only while there is a window to move. */}
       {zoomed && w > 0 && pts.length > 1 && (
         <div class="wp-zoom">
@@ -360,6 +366,45 @@ export function WpChart({
         </div>
       )}
       {/* No legend: the filter chips under the chart wear the same shapes. */}
+    </div>
+  );
+}
+
+/** One team's marks along its edge of the chart: a button per play, at the play's time. */
+function Rail({
+  side,
+  g,
+  lane,
+  selected,
+  clipIds,
+  reactIds,
+  onPick,
+}: {
+  side: 'home' | 'away';
+  g: Game;
+  lane: { m: Moment; px: number }[];
+  selected: string | null;
+  clipIds?: Set<string>;
+  reactIds?: Set<string>;
+  onPick?: (playId: string | null) => void;
+}) {
+  const t = side === 'home' ? g.home : g.away;
+  return (
+    <div class={`wp-rail is-${side}`} role="group" aria-label={`${t.abbr} key plays`}>
+      {lane.map(({ m, px }) => (
+        <button
+          key={m.key}
+          class={`mk mk-${m.kind}${m.play.id === selected ? ' is-sel' : ''}`}
+          style={{ left: `${px}px`, ...teamVars(t) }}
+          onClick={() => onPick?.(m.play.id === selected ? null : m.play.id)}
+          aria-label={`${m.label}, ${periodLabel(m.play.period)} ${m.play.clock}${reactIds?.has(m.play.id) ? ', streamer reactions' : ''}`}
+          title={`${m.label} · ${periodLabel(m.play.period)} ${m.play.clock}`}
+        >
+          <StoryIcon kind={m.kind} />
+          {clipIds?.has(m.play.id) && m.kind !== 'clip' && <span class="mk-film" aria-hidden="true" />}
+          {reactIds?.has(m.play.id) && <span class="mk-react" aria-hidden="true" />}
+        </button>
+      ))}
     </div>
   );
 }

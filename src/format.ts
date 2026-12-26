@@ -38,14 +38,13 @@ export function smallLogo(url: string, px = 64): string {
   return `https://a.espncdn.com/combiner/i?img=/i/teamlogos/nfl/500-dark/${m[1]}&w=${px}&h=${px}`;
 }
 
-/** ESPN's play text with the parts a list can spare left out: the formation, who snapped and held a kick, who reported
- *  as eligible, and an extra point that was good (a miss is an event of its own). The full text shows once the play is
- *  picked. */
+/** ESPN's play text with the parts a list can spare left out: the formation (a direct snap included), who snapped and
+ *  held a kick, who reported as eligible, and an extra point that was good (a miss is an event of its own). The full
+ *  text shows once the play is picked. */
 export function shortPlay(text: string): string {
   return text
-    .replace(/^(?:[\w.'-]+(?:,? (?:and )?[\w.'-]+)* reported in as eligible\.\s*)+/i, '')
-    .replace(/^\((?:[^)]*\b(?:Shotgun|No Huddle|formation)\b[^)]*)\)\s*/i, '')
-    .replace(/, Center-[\w.'-]+, Holder-[\w.'-]*[\w'-]/g, '')
+    .replace(/^(?:\([^)]*\b(?:Shotgun|No Huddle|formation)\b[^)]*\)\s*|[\w.'-]+(?:,? (?:and )?[\w.'-]+)* reported in as eligible\.\s*|Direct snap to \S+\s+)+/i, '')
+    .replace(/, Center-[\w.'-]*[\w'-](?:, Holder-[\w.'-]*[\w'-])?/g, '')
     .replace(/\s+[\w.'-]+ extra point is GOOD\.?/i, '');
 }
 

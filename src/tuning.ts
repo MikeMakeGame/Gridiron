@@ -47,6 +47,9 @@ export const QUARTER_LABEL_MIN_SHARE = 0.06;
 /** One arrow key on the focused overview strip moves the window by this share of its width. */
 export const BRUSH_KEY_STEP = 0.1;
 
+/** How far apart (px) two marks sit at least on one team's rail: a mark's own width, so neighbours never overlap. */
+export const LANE_GAP = 21;
+
 /** The overview strip under the chart: its height (px) on a normal and a short screen. */
 export const BRUSH_H = 18;
 export const BRUSH_H_SHORT = 14;
