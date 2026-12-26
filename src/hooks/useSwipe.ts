@@ -32,11 +32,12 @@ export function useSwipe(onSwipe: (dir: 1 | -1) => void): void {
   useEffect(() => {
     let start: { x: number; y: number; t: number } | null = null;
     const onStart = (e: TouchEvent) => {
-      // A second finger makes it a pinch, which is never a swipe; a touch that starts at the screen's edge belongs
-      // to the browser (its own back and forward gesture).
+      // A second finger makes it a pinch, which is never a swipe, and on a page zoomed by one a finger moves sideways to
+      // read; a touch that starts at the screen's edge belongs to the browser (its own back and forward gesture).
+      const zoomed = (window.visualViewport?.scale ?? 1) > 1.01;
       const x = e.touches[0]?.clientX ?? 0;
       const atEdge = x < SWIPE_EDGE_PX || x > window.innerWidth - SWIPE_EDGE_PX;
-      start = e.touches.length === 1 && !atEdge && !ownsSideways(e.target) ? { x, y: e.touches[0].clientY, t: e.timeStamp } : null;
+      start = e.touches.length === 1 && !zoomed && !atEdge && !ownsSideways(e.target) ? { x, y: e.touches[0].clientY, t: e.timeStamp } : null;
     };
     const onEnd = (e: TouchEvent) => {
       const s = start;
