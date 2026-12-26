@@ -1,9 +1,11 @@
 // The live numbers: the stats that say how a team is actually playing, not just yards, in the same head-to-head
 // shape as the team stats. The first four show; the rest sit behind "more". Every stat name explains itself on a tap.
+// In a replay they are the whole tab, since only they stop where it is: all of them show, and the punts join them.
 import { useEffect, useState } from 'preact/hooks';
 import { getCalibration, type Calibration } from '../espn/api';
 import type { Game } from '../espn/model';
 import { teamNumbers, type TeamNumbers } from '../stats/live';
+import { puntAvg, puntsOf } from '../stats/punts';
 import { num, pct, signed, yardText } from '../format';
 import { Compare, type AvgCtx, type Line } from './TeamStats';
 import { vsAverage, type StatKey } from '../stats/baselines';
@@ -70,9 +72,10 @@ export function Numbers({ g, epReady, avg }: { g: Game; epReady: boolean; avg?: 
     am: mark(r.term, r.av),
     hm: mark(r.term, r.hv),
   }));
+  if (g.truncated) lines.push(puntsLine(g));
   return (
     <>
-      <Compare g={g} lines={lines} shown={4} tips />
+      <Compare g={g} lines={lines} shown={g.truncated ? lines.length : 4} tips />
       {epReady && cal && (
         <p class="sec-note">
           EPA is estimated live. Checked on {cal.games} games: within {cal.mae.toFixed(2)} of nflverse's by the final{halftime(cal)}.
@@ -80,6 +83,11 @@ export function Numbers({ g, epReady, avg }: { g: Game; epReady: boolean; avg?: 
       )}
     </>
   );
+}
+
+function puntsLine(g: Game): Line {
+  const [a, h] = [puntsOf(g, g.away.id), puntsOf(g, g.home.id)];
+  return { key: 'punts', label: 'Punts', away: String(a.n), home: String(h.n), av: a.n, hv: h.n, win: null, bar: true, asub: puntAvg(a), hsub: puntAvg(h) };
 }
 
 function halftime(c: Calibration): string {

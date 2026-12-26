@@ -58,6 +58,7 @@ export interface Line {
 const SHOWN = 8;
 const PRIMARY = ['totalYards', 'netPassingYards', 'rushingYards', 'thirdDownEff', 'turnovers', 'possessionTime', 'penalties', 'punts'];
 
+/** ESPN's team box score. It is always the whole game's, so a replay gives this the finished game, never its cut. */
 export function TeamStats({ g, avg }: { g: Game; avg?: AvgCtx }) {
   const rows = compareRows(g);
   if (!rows.length) return <p class="empty">Team stats appear after kickoff.</p>;
@@ -67,8 +68,7 @@ export function TeamStats({ g, avg }: { g: Game; avg?: AvgCtx }) {
   return (
     <div class="cmp-block">
       <Tally g={g} a={t.a} h={t.h} />
-      {/* A replay's box score is the final one: no average marks on numbers from the future. */}
-      <Compare g={g} lines={ordered.map((r) => toLine(r, g.truncated ? undefined : avg))} shown={SHOWN} />
+      <Compare g={g} lines={ordered.map((r) => toLine(r, avg))} shown={SHOWN} />
     </div>
   );
 }

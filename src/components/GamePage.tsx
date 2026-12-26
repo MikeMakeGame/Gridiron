@@ -24,7 +24,7 @@ import { useBaseline } from '../hooks/useBaseline';
 import type { Baselines } from '../stats/baselines';
 import { BaselineSwitch } from './Baseline';
 import { Standouts } from './Standouts';
-import { Fold } from './Fold';
+import { EndingFold, Fold } from './Fold';
 import { compareRows, edge, type CompareRow } from '../stats/teamstats';
 import type { EpTable } from '../stats/ep';
 import { agoText, fillClass, pct, shortPlay, signed, smallLogo, teamVars } from '../format';
@@ -674,12 +674,18 @@ export function GamePage({ id }: { id: string }) {
                 {() => (
                   <section class="tabpane" role="tabpanel">
                     <BaselineSwitch base={base} id={baseId} onPick={pickBase} />
-                    <TeamStats g={g} avg={avg} />
+                    {!g.truncated && <TeamStats g={g} avg={avg} />}
                     {g.plays.length > 0 && (
                       <>
-                        <h3 class="sub-title">How well they're playing</h3>
+                        <h3 class="sub-title">{g.truncated ? 'Through this play' : "How well they're playing"}</h3>
                         <Numbers g={g} epReady={!!ep} avg={avg} />
                       </>
+                    )}
+                    {/* A replay's box score is the finished game's, so it is never beside the replay's own numbers. */}
+                    {g.truncated && full && !!full.box?.teams?.length && (
+                      <EndingFold id="stats-final" label="Final totals">
+                        <TeamStats g={full} avg={{ ...avg, final: true }} />
+                      </EndingFold>
                     )}
                     {g.state === 'post' && !g.truncated && <Advanced g={g} />}
                   </section>

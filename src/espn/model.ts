@@ -536,6 +536,11 @@ export function buildGame(s: EspnSummary, opts: BuildOptions = {}): Game {
     const s0 = d.plays[d.plays.length - 1];
     d.endPos = 100 - s0.endYtg;
     if (s0.endTeamId !== d.teamId) d.endPos = 100 - s0.ytg;
+    // ESPN's totals for the drive are the finished one's; count what the replay has reached (the time isn't known).
+    const first = firstSnap(d);
+    d.offensivePlays = d.plays.filter((p) => (p.kind === 'pass' || p.kind === 'rush') && p.down > 0 && !p.noPlay).length;
+    d.yards = first ? (s0.offPts >= 6 ? 100 : d.endPos) - (100 - first.ytg) : 0;
+    d.elapsed = '';
   }
 
   const status = comp.status;

@@ -45,7 +45,7 @@ export function Standouts({ g, base, epReady }: { g: Game; base: Baselines | nul
         <Term term="Impact" open={tip === 'Impact'} onToggle={() => toggleTip('Impact')}>
           impact
         </Term>
-        , in expected points; a card needs {STANDOUT_MIN} either way.{adv ? ' Quarterbacks use nflverse’s EPA.' : ' EPA is estimated live.'}
+        , in expected points; a card needs {STANDOUT_MIN} either way.{final && adv ? ' Quarterbacks use nflverse’s EPA.' : ' EPA is estimated live.'}
       </p>
       <TipNote term={tip} />
     </div>

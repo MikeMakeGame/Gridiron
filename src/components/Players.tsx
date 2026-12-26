@@ -1,5 +1,6 @@
 // Players: the position compare (QB vs QB first), then the box score, the three categories people read by default
-// and the rest behind one tap.
+// and the rest behind one tap. In a replay the compare stops where it is, and the box score, which is always the
+// finished game's, waits in a closed fold.
 import { useState } from 'preact/hooks';
 import type { Game } from '../espn/model';
 import type { BaselineId } from '../stats/baselines';
@@ -8,6 +9,7 @@ import { PositionCompare } from './PositionCompare';
 import type { EspnBoxPlayerCategory } from '../espn/types';
 import { fillClass, teamVars } from '../format';
 import { teamTap } from './teamTap';
+import { EndingFold } from './Fold';
 
 const MAIN = ['passing', 'rushing', 'receiving'];
 const MORE = ['defensive', 'interceptions', 'fumbles', 'kicking', 'punting', 'kickReturns', 'puntReturns'];
@@ -25,18 +27,34 @@ const TITLE: Record<string, string> = {
 };
 
 export function Players({ g, avg, onPick }: { g: Game; avg: AvgCtx; onPick: (id: BaselineId) => void }) {
-  const [more, setMore] = useState(false);
-  const teams = g.box?.players ?? [];
-  if (!teams.length && !g.plays.length) return <p class="empty">Box score appears after kickoff.</p>;
-  // ESPN lists away first; keep the page's away-then-home order regardless.
-  const ordered = [...teams].sort((a, b) => (a.team.id === g.away.id ? -1 : b.team.id === g.away.id ? 1 : 0));
-  const cats = more ? [...MAIN, ...MORE] : MAIN;
+  const boxed = !!g.box?.players?.length;
+  if (!boxed && !g.plays.length) return <p class="empty">Box score appears after kickoff.</p>;
   return (
     <div class="players">
-      <h3 class="sub-title">Compare</h3>
+      <h3 class="sub-title">{g.truncated ? 'Compare, through this play' : 'Compare'}</h3>
       <PositionCompare g={g} avg={avg} onPick={onPick} />
-      {ordered.length > 0 && <h3 class="sub-title">Box score</h3>}
-      {g.truncated && ordered.length > 0 && <p class="nums-note">Replay: this box score is the final one.</p>}
+      {boxed &&
+        (g.truncated ? (
+          <EndingFold id="players-final" label="Final box score">
+            <BoxScore g={g} />
+          </EndingFold>
+        ) : (
+          <>
+            <h3 class="sub-title">Box score</h3>
+            <BoxScore g={g} />
+          </>
+        ))}
+    </div>
+  );
+}
+
+function BoxScore({ g }: { g: Game }) {
+  const [more, setMore] = useState(false);
+  // ESPN lists away first; keep the page's away-then-home order regardless.
+  const ordered = [...(g.box?.players ?? [])].sort((a, b) => (a.team.id === g.away.id ? -1 : b.team.id === g.away.id ? 1 : 0));
+  const cats = more ? [...MAIN, ...MORE] : MAIN;
+  return (
+    <>
       {ordered.map((t) => {
         const info = t.team.id === g.home.id ? g.home : g.away;
         return (
@@ -51,12 +69,10 @@ export function Players({ g, avg, onPick }: { g: Game; avg: AvgCtx; onPick: (id:
           </div>
         );
       })}
-      {ordered.length > 0 && (
-        <button class="more" onClick={() => setMore(!more)}>
-          {more ? 'Fewer tables' : 'Defense, kicking, returns'}
-        </button>
-      )}
-    </div>
+      <button class="more" onClick={() => setMore(!more)}>
+        {more ? 'Fewer tables' : 'Defense, kicking, returns'}
+      </button>
+    </>
   );
 }
 

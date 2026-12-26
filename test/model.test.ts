@@ -243,6 +243,22 @@ describe('buildGame play classification', () => {
     expect(g.plays.every((p) => p.epa == null || Math.abs(p.epa) < 3)).toBe(true);
   });
 
+  it('in a replay, the drive it stands in has only the plays and yards so far, never the finished drive’s', () => {
+    const s = summary([
+      play({ type: 'Rush', text: 'R.Unner up the middle to HOM 30 for 5 yards.', off: HOME, down: 1, dist: 10, ytg: 75, endDown: 2, endDist: 5, endYtg: 70, yards: 5 }),
+      play({ type: 'Rush', text: 'R.Unner up the middle to HOM 32 for 2 yards.', off: HOME, down: 2, dist: 5, ytg: 70, endDown: 3, endDist: 3, endYtg: 68, yards: 2 }),
+      play({ type: 'Passing Touchdown', text: 'Q.Back pass deep right to W.Out for 68 yards, TOUCHDOWN.', off: HOME, down: 3, dist: 3, ytg: 68, endYtg: 0, yards: 68, home: 7, scoring: true }),
+    ]);
+    Object.assign(s.drives!.previous![0], { result: 'TD', yards: 75, offensivePlays: 3, timeElapsed: { displayValue: '1:30' } });
+    const at = (upto?: number) => {
+      const d = buildGame(s, { upto }).drives[0];
+      return [d.offensivePlays, d.yards, d.elapsed, d.isLive];
+    };
+    expect(at(1)).toEqual([1, 5, '', true]);
+    expect(at(2)).toEqual([2, 7, '', true]);
+    expect(at()).toEqual([3, 75, '1:30', false]);
+  });
+
   it('ignores a score that jumps ahead for one row and drops back, so the real score after it still counts', () => {
     const g = buildGame(
       summary([
