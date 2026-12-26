@@ -1,6 +1,6 @@
 // The story's marks: each kind of event drawn as what happened, one set for the chart's rail, the list, the filter
 // chips and the drives. The outline alone tells them apart (nothing rests on colour):
-//   a disc is points (a ball for a touchdown, goalposts for a field goal, a "2" for a safety or a two-point try),
+//   a disc is points ("TD" for a touchdown, goalposts for a field goal, a "2" for a safety or a two-point try),
 //   a rounded square is a lost ball, a stop sign is a stop on 4th down, a tag pointing on is a 4th down converted,
 //   and the rest are bare: bare goalposts with an X, a player going down, a punted ball, a flag, a cross, a bolt.
 // Drawn on a 24 x 24 grid in currentColor; `--mk-cut` is the colour that shows through a solid shape (styles.css sets
@@ -51,7 +51,7 @@ const MARKS: Record<MomentKind, JSX.Element> = {
   td: (
     <>
       <Disc />
-      <Ball at="translate(12 12) rotate(-38) scale(.86)" fill={CUT} laces="currentColor" />
+      <path d="M4.5 7.8h6.4M7.7 7.8v8.6M13.5 7.8v8.6h1.1c5.8 0 5.8-8.6 0-8.6Z" stroke={CUT} stroke-width="2.5" {...line} />
     </>
   ),
   fg: (
