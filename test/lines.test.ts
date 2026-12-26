@@ -103,10 +103,17 @@ describe('a game that has not started', () => {
     ]);
   });
 
-  it('lists the last results with where each was played, and nothing for a team ESPN sent none for', () => {
+  it('lists the last results newest first, this team’s points first even in a loss, and nothing for a team ESPN sent none for', () => {
     expect(lastFive(s, '2')).toEqual([
-      { result: 'L', opponent: '@ OTH', score: '22–20' },
-      { result: 'W', opponent: 'NEW', score: '19–9' },
+      { result: 'W', opponent: 'NEW', score: '19–9', overtime: false },
+      { result: 'L', opponent: '@ OTH', score: '20–22', overtime: false },
+    ]);
+    const event = (gameDate: string, score: string, gameResult: string) => ({ gameDate, atVs: 'vs', score, gameResult, opponent: { abbreviation: 'NEW' } });
+    const dated = summary({ lastFiveGames: [{ team: { id: '2' }, events: [event('2026-12-20T18:00Z', '13-13 OT', 'T'), event('2026-12-06T18:00Z', '30-27 OT', 'L'), event('2026-12-13T18:00Z', '7-3', 'W')] }] });
+    expect(lastFive(dated, '2').map((p) => [p.result, p.score, p.overtime])).toEqual([
+      ['T', '13–13', true],
+      ['W', '7–3', false],
+      ['L', '27–30', true],
     ]);
     expect(lastFive(s, '1')).toEqual([]);
     expect(lastFive(null, '1')).toEqual([]);

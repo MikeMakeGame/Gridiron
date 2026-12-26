@@ -68,9 +68,11 @@ export function Preview({ g, data }: { g: Game; data: EspnSummary | null }) {
       )}
       {anyForm && (
         <>
-          <h3 class="sub-title">Last five</h3>
+          <h3 class="sub-title">
+            Last five <small>newest first</small>
+          </h3>
           {form.map(({ t, games }) => (
-            <div class="form-row" key={t.id}>
+            <div class="form-row is-form" key={t.id}>
               <span class={`kp-team${fillClass(t)}`} style={teamVars(t)} {...teamTap(t.abbr)}>
                 {t.abbr}
               </span>
@@ -78,8 +80,11 @@ export function Preview({ g, data }: { g: Game; data: EspnSummary | null }) {
                 {games.map((p, i) => (
                   <li key={i} class={`form-game is-${p.result.toLowerCase()}`}>
                     <b aria-label={RESULT[p.result]}>{p.result}</b>
-                    <span>{p.opponent}</span>
-                    <small>{p.score}</small>
+                    <span>{p.score}</span>
+                    <small>
+                      {p.opponent}
+                      {p.overtime && ' OT'}
+                    </small>
                   </li>
                 ))}
               </ol>

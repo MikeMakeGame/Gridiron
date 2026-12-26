@@ -166,7 +166,7 @@ export interface EspnSummary {
   };
   scoringPlays?: EspnPlay[];
   /** Before kickoff: each team's last results, oldest first. */
-  lastFiveGames?: { team: { id: string }; events?: { atVs?: string; score?: string; gameResult?: string; opponent?: { abbreviation?: string } }[] }[];
+  lastFiveGames?: { team: { id: string }; events?: { atVs?: string; gameDate?: string; score?: string; gameResult?: string; opponent?: { abbreviation?: string } }[] }[];
   /** Before kickoff: each side's chance to win by ESPN's own model, in percent ("67.1"); a tie takes the rest. */
   predictor?: { homeTeam?: { id: string; gameProjection?: string }; awayTeam?: { id: string; gameProjection?: string } };
   /** Each team's newest injury news, five players at most. A healthy scratch is "Out" too, of type "Coach's Decision". */

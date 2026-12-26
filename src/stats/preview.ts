@@ -58,8 +58,9 @@ export interface PastGame {
   result: 'W' | 'L' | 'T';
   /** "@ HOU" away, "NO" at home. */
   opponent: string;
-  /** The winner's points first, as ESPN writes it: "26-3". */
+  /** This team's points first, won or lost: "3–26". */
   score: string;
+  overtime: boolean;
 }
 
 export interface Hurt {
@@ -82,13 +83,17 @@ export function hurt(s: EspnSummary | null, teamId: string): { out: Hurt[]; doub
   return res;
 }
 
-/** A team's last results, oldest first; games ESPN sends without a result or an opponent are left out. */
+/** A team's last results, newest first; games ESPN sends without a result, a score or an opponent are left out. */
 export function lastFive(s: EspnSummary | null, teamId: string): PastGame[] {
-  const events = s?.lastFiveGames?.find((t) => t.team.id === teamId)?.events ?? [];
+  // ESPN lists them oldest first; the dates decide where it sends them.
+  const events = [...(s?.lastFiveGames?.find((t) => t.team.id === teamId)?.events ?? [])].reverse().sort((a, b) => (b.gameDate ?? '').localeCompare(a.gameDate ?? ''));
   return events.flatMap((e) => {
     const r = e.gameResult;
     const opp = e.opponent?.abbreviation;
-    if ((r !== 'W' && r !== 'L' && r !== 'T') || !opp) return [];
-    return [{ result: r, opponent: e.atVs === '@' ? `@ ${opp}` : opp, score: (e.score ?? '').replace('-', '–') }];
+    // "26-3" or "16-13 OT": the winner's points first, whoever that was.
+    const pts = e.score?.match(/^(\d+)-(\d+)(.*)$/);
+    if ((r !== 'W' && r !== 'L' && r !== 'T') || !opp || !pts) return [];
+    const [low, high] = [Number(pts[1]), Number(pts[2])].sort((a, b) => a - b);
+    return [{ result: r, opponent: e.atVs === '@' ? `@ ${opp}` : opp, score: r === 'L' ? `${low}–${high}` : `${high}–${low}`, overtime: /OT/.test(pts[3]) }];
   });
 }
