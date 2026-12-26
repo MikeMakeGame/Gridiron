@@ -41,7 +41,7 @@ import { Numbers } from './Numbers';
 import { Players } from './Players';
 import { Advanced } from './Advanced';
 import { WpDelta } from './Badges';
-import { Field, type Spot } from './Field';
+import { drawable, Field, type Spot } from './Field';
 import { LineScore } from './LineScore';
 import { Preview } from './Preview';
 import { wpStory } from '../stats/wpstory';
@@ -492,6 +492,7 @@ export function GamePage({ id }: { id: string }) {
                   <section class="surface" role="tabpanel">
                     {g.state === 'pre' && <Preview g={g} data={read.data} />}
                     {g.state === 'post' && !g.truncated && <LineScore g={g} />}
+                    {pivot && drawable(pivot) && <Field g={g} spot={null} play={pivot} />}
                     {sitText && (
                       <div class={`situation${redZone ? ' is-redzone' : ''}`}>
                         <span class="sit-text">{sitText}</span>
