@@ -27,7 +27,7 @@ import { Standouts } from './Standouts';
 import { Fold } from './Fold';
 import { compareRows, edge, type CompareRow } from '../stats/teamstats';
 import type { EpTable } from '../stats/ep';
-import { agoText, fillClass, smallLogo, teamVars, wpText } from '../format';
+import { agoText, fillClass, smallLogo, teamVars } from '../format';
 import { browserDeps, isShortScreen, pinFits, useHeight, useNow, useScreenHeight } from '../hooks/usePoll';
 import { useGameFeed } from '../hooks/useGameFeed';
 import { Fresh } from './Fresh';
@@ -42,6 +42,9 @@ import { Players } from './Players';
 import { Advanced } from './Advanced';
 import { WpDelta } from './Badges';
 import { Field, type Spot } from './Field';
+import { LineScore } from './LineScore';
+import { Preview } from './Preview';
+import { wpStory } from '../stats/wpstory';
 import { Compare, TeamStats, type AvgCtx } from './TeamStats';
 import { ClipThumb, KeyPlays, StoryFilters } from './KeyPlays';
 import { Icon, type IconName } from './Icons';
@@ -390,6 +393,13 @@ export function GamePage({ id }: { id: string }) {
         const redZone = ahead ? ahead.redZone : !!sit?.redZone;
         const giveaways = turnoverCounts(g);
         const won = results(g);
+        const story = wpStory(g);
+        const possChip = possLeft != null && possLeft < 6 && (
+          <span class="sit-extra">
+            <Icon name="clock" size={12} />
+            {possessionsText(possLeft)}
+          </span>
+        );
         // Totals are compared with the average only once the game is over (a replay's cut is mid-game).
         const avg: AvgCtx = { base, id: baseId, final: g.state === 'post' && !g.truncated };
 
@@ -480,7 +490,8 @@ export function GamePage({ id }: { id: string }) {
               <TabGuard key="now" name={tabLabel('now', g)} retryKey={read.acceptedAt} polling={poll.polling}>
                 {() => (
                   <section class="surface" role="tabpanel">
-                    {g.state === 'pre' && <Pregame g={g} />}
+                    {g.state === 'pre' && <Preview g={g} data={read.data} />}
+                    {g.state === 'post' && !g.truncated && <LineScore g={g} />}
                     {sitText && (
                       <div class={`situation${redZone ? ' is-redzone' : ''}`}>
                         <span class="sit-text">{sitText}</span>
@@ -490,16 +501,11 @@ export function GamePage({ id }: { id: string }) {
                             Red zone
                           </span>
                         )}
-                        {possLeft != null && possLeft < 6 && (
-                          <span class="sit-extra">
-                            <Icon name="clock" size={12} />
-                            {possessionsText(possLeft)}
-                          </span>
-                        )}
+                        {!spot && possChip}
                       </div>
                     )}
                     {live && <Field g={g} spot={spot} note={fieldNote(g)} />}
-                    {live && spot && <DriveLine g={g} spot={spot} />}
+                    {live && spot && <DriveLine g={g} spot={spot}>{possChip}</DriveLine>}
                     {ahead ? (
                       <div class="lastplay">
                         <div class="lp-label">
@@ -522,10 +528,13 @@ export function GamePage({ id }: { id: string }) {
                         {headClip && <ClipThumb clip={headClip} />}
                       </div>
                     )}
-                    {g.plays.length > 0 && (
-                      <button class="jump-row" onClick={() => pickTab('story')}>
-                        <span class="sec-label">Win probability</span>
-                        <span class="sec-head">{wpHeadline(g)}</span>
+                    {story && (
+                      <button class="jump-row is-wp" onClick={() => pickTab('story')} title={story.long}>
+                        <span class="jump-text">
+                          <span class="sec-label">Win probability</span>
+                          <span class="sec-head">{story.text}</span>
+                        </span>
+                        <WpSpark g={g} />
                         <span class="chev" aria-hidden="true" />
                       </button>
                     )}
@@ -760,55 +769,18 @@ function Dock({ children, tabs, replay }: { children?: ComponentChildren; tabs?:
   );
 }
 
-const sideWp = (g: Game, wpHome: number) => (wpHome >= 0.5 ? `${g.home.abbr} ${wpText(wpHome)}` : `${g.away.abbr} ${wpText(1 - wpHome)}`);
-
-// The row that opens Story shows the game's shape (a sparkline) and one fact: live, who's favoured now; final, how
-// long the winner was favoured.
-function wpHeadline(g: Game): ComponentChildren {
-  const pts = g.plays.filter((p) => p.wpHome != null);
-  if (!pts.length) return null;
-  const last = pts[pts.length - 1];
-  const homeAhead = last.wpHome! >= 0.5;
-  const lead = homeAhead ? g.home : g.away;
-  let text = sideWp(g, last.wpHome!);
-  let long = `Win probability now: ${text}`;
-  if (g.state === 'post') {
-    // The game's story in a few words: who was favoured, for how much of it, and whether it took a comeback.
-    let favoured = 0;
-    let low = 1;
-    for (let i = 1; i < pts.length; i++) {
-      const wp = homeAhead ? pts[i - 1].wpHome! : 1 - pts[i - 1].wpHome!;
-      if (wp > 0.5) favoured += pts[i].gameSec - pts[i - 1].gameSec;
-      low = Math.min(low, wp);
-    }
-    const share = favoured / Math.max(1, pts[pts.length - 1].gameSec - pts[0].gameSec);
-    text =
-      low < 0.25
-        ? `Comeback from ${Math.round(low * 100)}%`
-        : share >= 0.85
-          ? `${lead.abbr} all the way`
-          : share >= 0.6
-            ? `${lead.abbr} most of it`
-            : 'Back and forth';
-    long = `${lead.abbr} was favoured for ${Math.round(share * 100)}% of the game; its lowest win chance was ${Math.round(low * 100)}%.`;
-  }
-  return (
-    <span title={long}>
-      {/* Under eight points the sparkline is a flat stub that reads as broken. */}
-      {pts.length >= 8 && <WpSpark g={g} />}
-      {text}
-    </span>
-  );
-}
-
+/** The game's shape beside its one-line answer: the win-probability line, home on top. It stretches to the row. */
 function WpSpark({ g }: { g: Game }) {
   const pts = g.plays.filter((p) => p.wpHome != null);
-  const span = Math.max(g.regulationSec, pts[pts.length - 1]?.gameSec ?? 1);
-  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${((p.gameSec / span) * 72).toFixed(1)},${(2 + (1 - p.wpHome!) * 18).toFixed(1)}`).join(' ');
+  // Under eight points the line is a flat stub that reads as broken.
+  if (pts.length < 8) return <span class="spark" />;
   const last = pts[pts.length - 1];
+  const x = (s: number) => ((s / Math.max(g.regulationSec, last.gameSec)) * 100).toFixed(1);
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.gameSec)},${(1 + (1 - p.wpHome!) * 30).toFixed(1)}`).join(' ');
   return (
-    <svg class="spark" width="72" height="22" viewBox="0 0 72 22" aria-hidden="true" style={teamVars(last && last.wpHome! >= 0.5 ? g.home : g.away)}>
-      <line class="spark-mid" x1="0" x2="72" y1="11" y2="11" />
+    <svg class="spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true" style={teamVars(last.wpHome! >= 0.5 ? g.home : g.away)}>
+      <path class="spark-fill" d={`${d} L${x(last.gameSec)},16 L${x(pts[0].gameSec)},16 Z`} />
+      <line class="spark-mid" x1="0" x2="100" y1="16" y2="16" />
       <path class="spark-line" d={d} />
     </svg>
   );
@@ -863,7 +835,7 @@ function Glance({ g, onMore }: { g: Game; onMore: () => void }) {
 
 function possessionsText(n: number): string {
   const k = Math.max(1, Math.round(n));
-  return `≈${k} possession${k === 1 ? '' : 's'} left, both teams`;
+  return `≈${k} drive${k === 1 ? '' : 's'} left, both teams`;
 }
 
 // The newer feed's score wins while it's ahead; never lower than what the play-by-play already shows.
@@ -918,11 +890,11 @@ function TeamCell({ t, poss, tos, giveaways, pre, result }: { t: TeamInfo; poss:
   );
 }
 
-// Under the field: the drive in words, since the field shows it in yards.
+// Under the field: the drive in words, since the field shows it in yards, then whatever else belongs on the line.
 // Yards count from the drive's first snap to the ball now, the same span the field draws.
-function DriveLine({ g, spot }: { g: Game; spot: Spot }) {
+function DriveLine({ g, spot, children }: { g: Game; spot: Spot; children?: ComponentChildren }) {
   const d = g.drives.find((x) => x.isLive && x.teamId === spot.offenseId);
-  if (!d) return null;
+  if (!d) return children ? <div class="driveline">{children}</div> : null;
   const t = d.teamId === g.home.id ? g.home : g.away;
   const first = firstSnap(d);
   const snaps = d.plays.filter((p) => (p.kind === 'pass' || p.kind === 'rush') && p.down > 0 && !p.noPlay);
@@ -940,6 +912,7 @@ function DriveLine({ g, spot }: { g: Game; spot: Spot }) {
       ) : (
         <span>first snap next</span>
       )}
+      {children}
     </div>
   );
 }
@@ -988,16 +961,4 @@ function PlayAge({ at }: { at: string }) {
   if (!Number.isFinite(t)) return null;
   return <span class="lp-age"> · {agoText(now - t)}</span>;
 }
-
-function Pregame({ g }: { g: Game }) {
-  return (
-    <div class="lastplay">
-      <div class="lp-label">Kickoff</div>
-      <div class="lp-text">
-        {g.clockText} · {g.away.abbr} {g.away.record} at {g.home.abbr} {g.home.record}
-      </div>
-    </div>
-  );
-}
-
 

@@ -1,14 +1,16 @@
-// Whole-game win probability. Home on top. Drag or tap to read any play. Under the chart, a rail of markers for the
-// story's events the filter chips leave on (scores, turnovers, big swings, ...), shaped like the drive caps.
-// Zoomable: pinch the chart (ctrl + wheel, or a trackpad pinch, on a desktop), or drag the window on the overview strip
-// under the rail; the rail's markers re-lay for the window. One finger on the chart still reads plays. The window's
-// arithmetic: ../timeline/zoom.
+// Whole-game win probability. Home on top. Drag or tap to read any play; what it says shows above the chart, where the
+// finger doesn't cover it. Under the chart, a rail of markers for the story's events the filter chips leave on (scores,
+// turnovers, big swings, ...).
+// Zoomable: the Zoom button, a pinch (ctrl + wheel, or a trackpad pinch, on a desktop) and, once zoomed, the overview
+// strip under the rail, whose window drags; the rail's markers re-lay for the window. One finger on the chart still
+// reads plays. The window's arithmetic: ../timeline/zoom.
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import type { Game } from '../espn/model';
 import { periodLabel } from '../espn/model';
 import { useWidth } from '../hooks/usePoll';
-import { teamVars, wpText } from '../format';
+import { shortPlay, teamVars } from '../format';
 import { railMarks, type Moment } from '../stats/moments';
+import { favourite, wpStory } from '../stats/wpstory';
 import { brushDrag, brushMode, clampWin, fullWin, isFullWin, pinchWin, toSec, toX, zoomAround, type BrushMode, type Win } from '../timeline/zoom';
 import { BRUSH_EDGE_PX, BRUSH_H, BRUSH_H_SHORT, BRUSH_KEY_STEP, QUARTER_LABEL_MIN_SHARE, ZOOM_BUTTON_FACTOR, ZOOM_WHEEL_STEP } from '../tuning';
 
@@ -194,7 +196,7 @@ export function WpChart({
 
   const sel = selected ? g.plays.find((p) => p.id === selected) ?? null : null;
   const selWp = sel?.wpHome ?? null;
-  const homeNow = last?.wpHome ?? null;
+  const story = wpStory(g);
   const done = g.state === 'post';
   // Every score keeps its marker; crowded ones are nudged apart, and the guide line runs from the play's true spot
   // on the chart to its marker. Zoomed, only the window's plays are on the rail, spread over its width.
@@ -207,6 +209,33 @@ export function WpChart({
 
   return (
     <div class={`wpchart-wrap${zoomed ? ' is-zoomed' : ''}`}>
+      {/* The picked play, or the game in one line and what a finger can do: always two lines tall, so a pick never moves
+          the chart under it. */}
+      <div class="wp-top">
+        <div class="wp-readout">
+          {sel ? (
+            <>
+              <b>
+                {periodLabel(sel.period)} {sel.clock}
+                {selWp != null && ` · ${favourite(g, selWp)}`}
+              </b>{' '}
+              {shortPlay(sel.text)}
+            </>
+          ) : (
+            <>
+              <b class="wp-story" title={story?.long}>
+                {story ? `${story.text}${done ? '' : ' to win'}` : 'Win probability appears after kickoff.'}
+              </b>
+              {story && <span class="wp-hint">Drag to read any play, pinch to zoom</span>}
+            </>
+          )}
+        </div>
+        {w > 0 && pts.length > 1 && (
+          <button type="button" class="wp-zoom-btn" onClick={zoomButton} title={zoomed ? 'Show the whole game' : 'Zoom in on the picked play'}>
+            {zoomed ? 'Full' : 'Zoom'}
+          </button>
+        )}
+      </div>
       <div
         class="wpchart"
         ref={chartRef}
@@ -266,7 +295,7 @@ export function WpChart({
                 text-anchor={x(last.gameSec) + 70 > w ? 'end' : 'start'}
                 style={teamVars(last.wpHome! >= 0.5 ? g.home : g.away)}
               >
-                {last.wpHome! >= 0.5 ? `${g.home.abbr} ${wpText(last.wpHome!)}` : `${g.away.abbr} ${wpText(1 - last.wpHome!)}`}
+                {favourite(g, last.wpHome!)}
               </text>
             )}
             <text class="wp-label home" x={4} y={14} style={teamVars(g.home)}>
@@ -296,7 +325,8 @@ export function WpChart({
           ))}
         </div>
       )}
-      {w > 0 && pts.length > 1 && (
+      {/* The whole game with the chart's window on it: only while there is a window to move. */}
+      {zoomed && w > 0 && pts.length > 1 && (
         <div class="wp-zoom">
           <div
             class="wp-brush"
@@ -327,31 +357,9 @@ export function WpChart({
               </svg>
             )}
           </div>
-          <button type="button" class="wp-zoom-btn" onClick={zoomButton} title={zoomed ? 'Show the whole game' : 'Zoom in on the picked play'}>
-            {zoomed ? 'Full' : 'Zoom'}
-          </button>
         </div>
       )}
       {/* No legend: the filter chips under the chart wear the same shapes. */}
-      <div class="wp-readout">
-        {sel ? (
-          <>
-            <b>
-              {periodLabel(sel.period)} {sel.clock}
-            </b>{' '}
-            {selWp != null && (selWp >= 0.5 ? `${g.home.abbr} ${wpText(selWp)}` : `${g.away.abbr} ${wpText(1 - selWp)}`)} · {sel.text}
-          </>
-        ) : done ? (
-          <span class="wp-hint">Drag the chart, or tap a marker, to read any play. Pinch, or drag the strip, to zoom.</span>
-        ) : homeNow != null ? (
-          <>
-            Win probability now: <b>{homeNow >= 0.5 ? `${g.home.abbr} ${wpText(homeNow)}` : `${g.away.abbr} ${wpText(1 - homeNow)}`}</b>
-            <span class="wp-hint"> · drag the chart, or tap a marker</span>
-          </>
-        ) : (
-          'Win probability appears after kickoff.'
-        )}
-      </div>
     </div>
   );
 }

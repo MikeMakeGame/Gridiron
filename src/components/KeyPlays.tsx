@@ -1,14 +1,14 @@
 // The story as a list: each event with its time, what it was, the score after it, a line more (who was hurt, the
-// penalty, how the punt ended), and ESPN's highlight clip when there is one (a thumbnail that opens ESPN's own
-// player). Quarter dividers between them. Above the list, the filter chips; the chart and the chips stay pinned
-// while the list scrolls under them.
+// penalty, how the punt ended), how far it swung the game, and ESPN's highlight clip when there is one (a thumbnail
+// that opens ESPN's own player). A row keeps the play's text short until it is picked. Quarter dividers between them.
+// Above the list, the filter chips; the chart and the chips stay pinned while the list scrolls under them.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import type { Game, Play } from '../espn/model';
 import { periodLabel } from '../espn/model';
 import type { Clip } from '../espn/clips';
 import { GROUP_LABEL, GROUP_SHAPE, GROUPS, type MomentGroup, type StoryRow } from '../stats/moments';
-import { fillClass, teamVars } from '../format';
+import { fillClass, shortPlay, teamVars } from '../format';
 import { WpDelta } from './Badges';
 
 export function KeyPlays({
@@ -99,9 +99,11 @@ export function KeyPlays({
                 </span>
                 {m.score && <span class="kp-score">{m.score}</span>}
               </div>
-              {m.detail && <div class="kp-detail">{m.detail}</div>}
-              {/* An injury or a flag riding on a play repeats none of it: its line says what it needs. */}
-              {m.primary && <div class="kp-text">{m.play.text}</div>}
+              {/* An injury or a flag riding on a play repeats none of it: its detail says what it needs. */}
+              <div class="kp-text">
+                {m.detail && <span class="kp-detail">{m.detail}</span>}
+                {m.primary && (on ? m.play.text : shortPlay(m.play.text))}
+              </div>
               {/* A swing under 3 points is noise next to a score; the badge shows only when it says something. */}
               {m.primary && (
                 <div class="kp-badges">

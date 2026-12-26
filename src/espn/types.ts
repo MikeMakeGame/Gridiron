@@ -164,6 +164,8 @@ export interface EspnSummary {
     players?: { team: EspnTeam; statistics: EspnBoxPlayerCategory[] }[];
   };
   scoringPlays?: EspnPlay[];
+  /** Before kickoff: each team's last results, oldest first. */
+  lastFiveGames?: { team: { id: string }; events?: { atVs?: string; score?: string; gameResult?: string; opponent?: { abbreviation?: string } }[] }[];
   situation?: EspnSituation;
   /** ESPN's highlight clips for the game. Not tied to play ids; see ../espn/clips. */
   videos?: EspnVideo[];
