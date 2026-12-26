@@ -484,20 +484,28 @@ export function GamePage({ id }: { id: string }) {
                     <button class="replay-toggle" onClick={() => setPlaying(!playing)} aria-label={playing ? 'Pause' : 'Play'} title={playing ? 'Pause' : 'Play'}>
                       {playing ? '❚❚' : '▶'}
                     </button>
-                    <input
-                      class="replay-scrub"
-                      type="range"
-                      min={1}
-                      max={full.plays.length}
-                      value={replay}
-                      onInput={(e) => (setPlaying(false), setReplay(Number((e.target as HTMLInputElement).value)))}
-                      aria-label="Replay position"
-                      aria-valuetext={`Play ${shownCut} of ${full.plays.length}`}
-                    />
-                    {/* The play the page is showing: when a cut can't be built, the one it holds at, not the one asked for. */}
-                    <span class={`replay-pos${replayStuck ? ' is-held' : ''}`} title={replayStuck ? `Held at play ${shownCut}: play ${replay} doesn't read` : undefined}>
-                      {shownCut}/{full.plays.length}
-                    </span>
+                    <button class="replay-step" onClick={() => stepReplay(-1)} disabled={replay <= 1} aria-label="One play back" title="One play back">
+                      <Icon name="play-back" size={16} />
+                    </button>
+                    <div class="replay-at">
+                      {/* The play the page is showing: when a cut can't be built, the one it holds at, not the one asked for. */}
+                      <span class={`replay-pos${replayStuck ? ' is-held' : ''}`} title={replayStuck ? `Held at play ${shownCut}: play ${replay} doesn't read` : undefined}>
+                        Play {shownCut}/{full.plays.length}
+                      </span>
+                      <input
+                        class="replay-scrub"
+                        type="range"
+                        min={1}
+                        max={full.plays.length}
+                        value={replay}
+                        onInput={(e) => (setPlaying(false), setReplay(Number((e.target as HTMLInputElement).value)))}
+                        aria-label="Replay position"
+                        aria-valuetext={`Play ${shownCut} of ${full.plays.length}`}
+                      />
+                    </div>
+                    <button class="replay-step" onClick={() => stepReplay(1)} disabled={replay >= full.plays.length} aria-label="One play on" title="One play on">
+                      <Icon name="play-on" size={16} />
+                    </button>
                     <button class="replay-exit" onClick={() => (setReplay(null), setPlaying(false))}>
                       Exit
                     </button>

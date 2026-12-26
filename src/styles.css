@@ -980,12 +980,18 @@ img { display: block; }
 .adv .topplays .play-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 
 /* replay bar */
-.replay { flex: 1; display: flex; align-items: center; gap: 12px; height: 50px; padding: 0 var(--gr) 0 var(--gl); border-bottom: 1px solid var(--line); }
-.replay-scrub { min-width: 0; }
-.replay-toggle { width: 44px; height: 40px; font-size: 14px; text-align: center; box-shadow: inset 0 0 0 1px var(--line2); }
-.replay-exit { height: 40px; padding: 0 12px; font: 700 14px/1 var(--disp); letter-spacing: .14em; text-transform: uppercase; color: var(--tx2); box-shadow: inset 0 0 0 1px var(--line2); }
-.replay-scrub { flex: 1; accent-color: var(--hi); height: 28px; }
-.replay-pos { font: 700 15px/1 var(--disp); letter-spacing: .06em; color: var(--tx2); min-width: 6ch; text-align: right; }
+/* play, one play back, the slider under its count, one play on, exit: every button 44 px across and tall, the slider at
+   least 120 px long on a 360 px phone */
+.replay { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 4px; height: 50px; padding: 0 var(--gr) 0 var(--gl); border-bottom: 1px solid var(--line); }
+.replay-toggle, .replay-step { flex: none; width: 44px; height: 44px; text-align: center; box-shadow: inset 0 0 0 1px var(--line2); border-radius: 4px; }
+.replay-toggle { font-size: 14px; }
+.replay-step { display: grid; place-items: center; }
+.replay-step:active { background: var(--s2); }
+.replay-step:disabled { color: var(--tx4); opacity: .5; cursor: default; }
+.replay-at { flex: 1; min-width: 0; height: 44px; padding: 0 5px; display: grid; grid-template-rows: 16px 28px; justify-items: center; align-items: center; }
+.replay-exit { flex: none; min-width: 44px; height: 44px; padding: 0 8px; text-align: center; font: 700 14px/1 var(--disp); letter-spacing: .06em; text-transform: uppercase; color: var(--tx2); box-shadow: inset 0 0 0 1px var(--line2); border-radius: 4px; }
+.replay-scrub { width: 100%; min-width: 0; height: 28px; margin: 0; accent-color: var(--hi); }
+.replay-pos { padding-top: 3px; font: 700 13px/1 var(--disp); letter-spacing: .04em; color: var(--tx2); white-space: nowrap; }
 .replay-pos.is-held { color: var(--warn); } /* the replay holds before a play whose data doesn't read */
 
 /* nav, footer, states ---------------------------------------------------------- */
@@ -1095,6 +1101,7 @@ img { display: block; }
   .sbar-team.home { grid-template-columns: 1fr auto auto 24px; padding-right: 7px; }
   .clock { font-size: 17px; }
   .dock.has-tabs .dock-back { width: 50px; }
+  .replay { gap: 3px; padding-inline: 8px; }
   .tab { font-size: 10.5px; letter-spacing: 0; }
   /* a glyph is enough for the look switch, and a gap to the average goes back under its number */
   .theme-switch { font-size: 0; gap: 0; }

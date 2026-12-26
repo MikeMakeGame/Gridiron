@@ -2,7 +2,7 @@
 // (emoji differ by OS). Each draws on a 16 x 16 grid.
 import type { JSX } from 'preact';
 
-export type IconName = 'clock' | 'ball' | 'turnover' | 'flag' | 'goalpost' | 'play' | 'bolt' | 'sack' | 'zone' | 'stop' | 'field' | 'chart' | 'star' | 'bars' | 'jersey';
+export type IconName = 'clock' | 'ball' | 'turnover' | 'flag' | 'goalpost' | 'play' | 'bolt' | 'sack' | 'zone' | 'stop' | 'field' | 'chart' | 'star' | 'bars' | 'jersey' | 'play-back' | 'play-on';
 
 const PATHS: Record<IconName, JSX.Element> = {
   clock: (
@@ -63,6 +63,9 @@ const PATHS: Record<IconName, JSX.Element> = {
       <path d="M3.6 12.4 12.4 3.6" stroke="currentColor" stroke-width="1.5" />
     </>
   ),
+  // One play back, one play on: an arrow that stops at a wall.
+  'play-back': <path d="M13 2.6v10.8L5.4 8ZM2.4 2.6h2.2v10.8H2.4Z" fill="currentColor" />,
+  'play-on': <path d="M3 2.6v10.8L10.6 8ZM11.4 2.6h2.2v10.8h-2.2Z" fill="currentColor" />,
   // The game page's five tabs: the field from above, the win-probability line, a star, two sides' bars, a jersey.
   field: (
     <>
