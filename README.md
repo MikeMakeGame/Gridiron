@@ -77,7 +77,7 @@ Single plays are rougher (0.15 mean miss per play); the team number is the one t
 
 ## What the live feed actually does (Monday Night Football, 10-19)
 
-`scripts/live-probe.ts` logged the game summary every 20 s for the whole game; `scripts/probe-report.ts` summarizes the log.
+`scripts/live-probe.ts` logged the game summary every 20 s for the whole game; `scripts/probe-report.ts` summarizes the log. It keeps each raw answer beside the log too, in the ignored `.cache/`.
 
 - ESPN's game summary has **no `situation` block** during a live game, and no timeouts anywhere in it. The page takes down & distance from the latest play and timeouts from the scoreboard feed (polled at the game's own cadence, exactly while the game is live).
 - ESPN's scoreboard feed posts each new play 10-20 s before the game summary does, so the top of the game page shows that play first, marked "just in", until the summary catches up.

@@ -1,7 +1,10 @@
 // Evidence log for a live game: polls one summary every 20 s and writes one JSON line per poll
 // (what ESPN served, what the page's model made of it). Stops at the final. Usage: npx tsx scripts/live-probe.ts <eventId>
-import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
+// It keeps ESPN's raw answers too, each new one as .cache/live-<eventId>/<time>.json.gz (about 50 KB each, some 30 MB for
+// a whole game): live rows are rougher than a final's, and nothing else saves them. They stay out of git.
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { buildGame } from '../src/espn/model';
 import { teamNumbers } from '../src/stats/live';
 import { parseRetryAfter } from '../src/hooks/poller';
@@ -11,6 +14,9 @@ if (!id) throw new Error('usage: live-probe <eventId>');
 const ROOT = join(import.meta.dirname, '..');
 mkdirSync(join(ROOT, '.cache'), { recursive: true });
 const LOG = join(ROOT, '.cache', `live-${id}.jsonl`);
+const RAW = join(ROOT, '.cache', `live-${id}`);
+mkdirSync(RAW, { recursive: true });
+let lastBody = '';
 let ep = null;
 try {
   ep = JSON.parse(readFileSync(join(ROOT, 'public', 'data', 'ep_table.json'), 'utf8'));
@@ -30,7 +36,11 @@ for (;;) {
       throw new Error(`ESPN answered ${r.status}; next try in ${Math.round(pause / 1000)} s`);
     }
     if (!r.ok) throw new Error(`ESPN answered ${r.status}`);
-    const s: any = await r.json();
+    const body = await r.text();
+    // Saved before anything reads it: the answer that breaks the model is the one worth having.
+    if (body !== lastBody) writeFileSync(join(RAW, `${line.at}.json.gz`.replaceAll(':', '-')), gzipSync(body));
+    lastBody = body;
+    const s: any = JSON.parse(body);
     const g = buildGame(s, { ep });
     const st = s.header.competitions[0].status;
     line = {
