@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { getScoreboardForDay, getSummary, SNAPSHOT } from '../espn/api';
 import { GameFeed, NO_FEED, type FeedState } from './feed';
-import { browserDeps } from './usePoll';
+import { browserDeps, wakes } from './usePoll';
 
 export interface GameFeedState extends FeedState {
   /** The pill: fetch the summary and the scoreboard now. */
@@ -23,10 +23,9 @@ export function useGameFeed(id: string): GameFeedState {
     );
     feed.current = f;
     f.start();
-    const onVis = () => f.visibilityChanged();
-    document.addEventListener('visibilitychange', onVis);
+    const unwake = wakes(f);
     return () => {
-      document.removeEventListener('visibilitychange', onVis);
+      unwake();
       f.stop();
       if (feed.current === f) feed.current = null;
     };

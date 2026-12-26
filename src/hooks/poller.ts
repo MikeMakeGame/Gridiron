@@ -56,6 +56,8 @@ export const DATA_SAVER_FACTOR = 4;
 export const DEFAULT_TIMEOUT = 10_000;
 /** The longest wait we honor. Retry-After is untrusted, and timers wrap past ~24.8 days into firing at once. */
 export const MAX_WAIT = 3_600_000;
+/** A poller that has stopped (every game over) asks once more when the tab comes back to an answer this old. */
+export const STALE_MS = 30 * 60_000;
 
 /** An explicit Retry-After (seconds, or an HTTP date) in ms, between 0 and MAX_WAIT; null when it's missing or
  *  unreadable. "Retry-After: 0" (or a date already past) is 0: ask again on the normal schedule, not after a wait. */
@@ -82,6 +84,7 @@ export class Poller<T> {
   private delay: number | null = null; // the current schedule's interval (null = stopped for good)
   private normal: number | null = null; // the last interval the data itself asked for
   private nextAt: number | null = null; // when the next poll is due
+  private lastAt: number | null = null; // when the last answer came
   private notBefore = 0; // no request before this time: the server's Retry-After
   private stopped = false;
 
@@ -119,7 +122,12 @@ export class Poller<T> {
       this.o.onPolling(false);
       return;
     }
-    if (this.delay == null || this.nextAt == null || this.inflight) return;
+    if (this.inflight) return;
+    if (this.delay == null || this.nextAt == null) {
+      // Stopped for good, but the week has moved on since: a page left open must not show last week as if it were now.
+      if (this.lastAt != null && this.d.now() - this.lastAt >= STALE_MS) void this.run();
+      return;
+    }
     const wait = Math.max(this.nextAt, this.notBefore) - this.d.now();
     if (wait <= 0) void this.run();
     else this.arm(wait);
@@ -213,6 +221,7 @@ export class Poller<T> {
       if (this.stopped || this.inflight !== ac) return; // timed out, refreshed or stopped meanwhile
       this.inflight = null;
       this.fails = 0;
+      this.lastAt = this.d.now();
       const next = this.o.nextIn(data);
       this.normal = typeof next === 'number' ? next : null;
       this.o.onData(data, this.d.now());

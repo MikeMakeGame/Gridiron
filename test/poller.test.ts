@@ -1,6 +1,6 @@
 // The polling engine under fake timers: every path that could leave a live game page stuck or hammering ESPN.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Poller, RetryAfterError, type PollerDeps } from '../src/hooks/poller';
+import { Poller, RetryAfterError, STALE_MS, type PollerDeps } from '../src/hooks/poller';
 import { checkSummary } from '../src/espn/api';
 
 let hidden = false;
@@ -192,6 +192,41 @@ describe('Poller', () => {
     await vi.advanceTimersByTimeAsync(15_000);
     expect(rec.data).toHaveLength(1); // the malformed answer never reached onData
     expect(rec.errors[0]).toMatch(/can't read/);
+    p.stop();
+  });
+
+  it('a stopped poller asks once when the tab comes back to an old answer, and not to a new one', async () => {
+    const { p, rec } = setup([ok('finals')], () => null); // a week of finals: one fetch, then nothing
+    const awayFor = async (ms: number) => {
+      hidden = true;
+      p.visibilityChanged();
+      await vi.advanceTimersByTimeAsync(ms);
+      hidden = false;
+      p.visibilityChanged();
+      await vi.advanceTimersByTimeAsync(0);
+    };
+    p.start();
+    await vi.advanceTimersByTimeAsync(0);
+    await awayFor(STALE_MS - 1);
+    expect(rec.calls).toEqual([0]);
+    await awayFor(4 * 86_400_000);
+    expect(rec.calls).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(STALE_MS);
+    expect(rec.calls).toHaveLength(2); // and still doesn't poll
+    p.stop();
+  });
+
+  it("ESPN's wait holds for that fetch too", async () => {
+    const { p, rec } = setup<string>([ok('finals'), fail(new RetryAfterError('slow down', 600_000)), ok('x')], () => null);
+    p.start();
+    await vi.advanceTimersByTimeAsync(STALE_MS);
+    p.visibilityChanged();
+    await vi.advanceTimersByTimeAsync(1_000);
+    p.visibilityChanged();
+    await vi.advanceTimersByTimeAsync(598_000);
+    expect(rec.calls).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(rec.calls).toEqual([0, STALE_MS, STALE_MS + 600_000]);
     p.stop();
   });
 

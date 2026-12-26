@@ -1,6 +1,7 @@
 // Polite polling for Preact: one request at a time, a timeout on every request, paused while the tab is hidden,
 // backs off on errors without ever beating the normal schedule. The engine is ./poller (tested on its own).
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { SNAPSHOT } from '../espn/api';
 import { Poller, type NextPoll, type PollerDeps } from './poller';
 
 export interface PollState<T> {
@@ -19,6 +20,15 @@ export const browserDeps: PollerDeps = {
   hidden: () => document.visibilityState === 'hidden',
   saveData: () => !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData,
 };
+
+/** Tells a poller (or a game's feed) when the reader is back at the tab; returns the way to stop telling it. The
+ *  offline copy has nothing newer to ask for, so there it does nothing. */
+export function wakes(p: { visibilityChanged(): void }): () => void {
+  if (SNAPSHOT) return () => {};
+  const onVis = () => p.visibilityChanged();
+  document.addEventListener('visibilitychange', onVis);
+  return () => document.removeEventListener('visibilitychange', onVis);
+}
 
 /**
  * @param key      refetches from scratch when it changes
@@ -71,10 +81,9 @@ export function usePoll<T>(
     );
     poller.current = p;
     p.start();
-    const onVis = () => p.visibilityChanged();
-    document.addEventListener('visibilitychange', onVis);
+    const unwake = wakes(p);
     return () => {
-      document.removeEventListener('visibilitychange', onVis);
+      unwake();
       p.stop();
       if (poller.current === p) poller.current = null;
     };

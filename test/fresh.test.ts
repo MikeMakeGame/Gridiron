@@ -68,6 +68,16 @@ describe('the pill', () => {
     expect(nextCheckText(null, 0)).toBe('Not checking again on its own; tap the pill to try.');
   });
 
+  it('names the day once its answer could be any day’s', () => {
+    const at = Date.UTC(2026, 10, 24, 6); // the small hours of a Tuesday, or Monday night, by time zone
+    const day = new Date(at).toLocaleDateString(undefined, { weekday: 'short' });
+    const idle = { ...base, live: false, polling: false, lastOk: at };
+    expect(freshLook(idle, at + 60_000).text).not.toContain(day);
+    const old = freshLook(idle, at + 3 * 86_400_000);
+    expect(old.text).toContain(day);
+    expect(old.label).toContain(day);
+  });
+
   it('counts down when ESPN asked for a wait', () => {
     expect(freshLook({ ...base, lastOk: 0, retryAt: 90_000 }, 30_000).text).toBe('ESPN says wait 1:00');
   });

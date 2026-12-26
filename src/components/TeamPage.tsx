@@ -23,7 +23,7 @@ import { Footer, GameCard } from './Scoreboard';
 import { Compare, type Line } from './TeamStats';
 import './team.css';
 
-const once = () => null; // no next fetch: only the pill asks again
+const once = () => null; // no next fetch: only the pill asks again, or coming back to the page after a while
 
 export function TeamPage({ abbr }: { abbr: string }) {
   // Asked for here, above the one team, so stepping through a division doesn't ask again.

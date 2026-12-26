@@ -35,11 +35,15 @@ export function nextCheckText(due: number | null, now: number): string {
 export const shortFresh = (text: string): string => text.replace("can't read ESPN", "can't read").replace('ESPN says wait', 'wait').replace('tap to refresh', 'refresh');
 
 const clock = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+/** Past this age a time alone could be any day's, so the pill names the day too. */
+export const DAY_NAMED_MS = 12 * 3_600_000;
+const dayAndClock = (t: number) => new Date(t).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 
 export function freshLook({ live, lastOk, polling, error, unreadable, retryAt }: FreshInput, now: number): FreshLook {
   const has = lastOk != null;
   const age = has ? now - lastOk : Infinity;
-  const label = `${unreadable ? "Can't read ESPN's latest update" : error ?? (has ? `Updated ${new Date(lastOk).toLocaleTimeString()}` : 'Loading')}. Fetch again.`;
+  const at = has ? (age >= DAY_NAMED_MS ? dayAndClock(lastOk) : new Date(lastOk).toLocaleTimeString()) : '';
+  const label = `${unreadable ? "Can't read ESPN's latest update" : error ?? (has ? `Updated ${at}` : 'Loading')}. Fetch again.`;
   const wait = retryAt ? retryAt - now : 0;
   if (wait > 0) {
     const s = Math.ceil(wait / 1000);
@@ -49,7 +53,7 @@ export function freshLook({ live, lastOk, polling, error, unreadable, retryAt }:
   if (unreadable) return { cls: 'is-stale', text: has ? `can't read ESPN · ${ageText(age)}` : "can't read ESPN", label };
   // Unless a game is live, a ticking counter would be noise (before kickoff the next fetch is the one armed for the
   // kickoff; after the final there is none): say when it was fetched, and that a tap fetches again.
-  let text = has ? `↻ ${clock(lastOk)}` : 'loading';
+  let text = has ? `↻ ${(age >= DAY_NAMED_MS ? dayAndClock : clock)(lastOk)}` : 'loading';
   if (live && polling) text = has ? agoText(age) : 'loading';
   let cls: FreshClass = 'is-idle';
   if ((live && polling) || error) {
