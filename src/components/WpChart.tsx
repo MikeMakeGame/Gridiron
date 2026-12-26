@@ -207,7 +207,7 @@ export function WpChart({
   const sel = selected ? g.plays.find((p) => p.id === selected) ?? null : null;
   const selWp = sel?.wpHome ?? null;
   const story = wpStory(g);
-  const done = g.state === 'post';
+  const done = g.state !== 'in';
   // Every score keeps its marker; crowded ones are nudged apart, and the guide line runs from the play's true spot
   // on the chart to its marker. Zoomed, only the window's plays are on the rails, spread over their width.
   const lane = (home: boolean) =>

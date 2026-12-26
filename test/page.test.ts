@@ -5,6 +5,7 @@ import { h, render } from 'preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GamePage } from '../src/components/GamePage';
 import type { EspnSummary } from '../src/espn/types';
+import { isFinal } from '../src/espn/model';
 import { madeUpSummary } from './fixtures/story-made-up';
 
 /** The made-up game between two real teams, so a tap on a team has a page to open. */
@@ -62,6 +63,53 @@ describe('the network', () => {
     page.win.hear({ type: 'online' } as TinyEvent);
     await settle();
     expect(root.querySelector('.clock')?.text).toBe('Final');
+  });
+});
+
+/** ESPN's answer for a game called off: 'post' like a final, but not completed. */
+const calledOff = (name: string, word: string, plays: number): EspnSummary => {
+  const s = madeUpSummary();
+  const c = s.header.competitions[0];
+  c.status = { period: plays ? 2 : 0, type: { name, state: 'post', completed: false, shortDetail: word } };
+  for (const t of c.competitors) t.record = [{ type: 'total', summary: t.homeAway === 'home' ? '6-2' : '5-3' }];
+  if (plays) s.drives!.previous![0].plays = s.drives!.previous![0].plays.slice(0, plays);
+  else delete s.drives;
+  c.competitors[0].score = plays ? '3' : '0';
+  c.competitors[1].score = plays ? '14' : '0';
+  return real(s);
+};
+
+describe('a game called off', () => {
+  it('postponed: the preview, the records for scores, and nothing of a final', async () => {
+    await open(calledOff('STATUS_POSTPONED', 'Postponed', 0), 'story');
+    expect(root.querySelector('.clock')?.text).toBe('Postponed');
+    expect(root.querySelectorAll('.score').map((s) => s.text)).toEqual(['5-3', '6-2']);
+    expect(root.querySelectorAll('.tab').map((t) => t.text)[0]).toBe('Preview');
+    expect(root.querySelectorAll('.tab').filter((t) => t.attrs.has('disabled'))).toHaveLength(4);
+    expect(root.querySelector('p.sr')?.text).toBe(''); // a screen reader hears no "Final: KC 0, DEN 0"
+    expect(root.querySelector('.dock-act')).toBeNull(); // no Replay
+    expect(root.text).not.toMatch(/Final|Reactions|kickoff/i);
+    expect(page.doc.title).toBe('KC at DEN · Gridiron');
+    expect(root.querySelector('button.fresh')).not.toBeNull();
+  });
+
+  it('canceled midway: the score it stopped at, with no winner, Replay or reactions', async () => {
+    await open(calledOff('STATUS_CANCELED', 'Canceled', 16));
+    expect(root.querySelector('.clock')?.text).toBe('Canceled');
+    expect(root.querySelectorAll('.score').map((s) => s.text)).toEqual(['14', '3']);
+    expect(root.querySelector('p.sr')?.text).toBe('KC 14, DEN 3');
+    expect(root.text).not.toMatch(/winner|Final/);
+    expect(root.querySelector('.dock-act')).toBeNull();
+    await click('.tab[aria-selected="false"]'); // Story
+    expect(root.text).not.toMatch(/Reactions|to win/);
+    expect(root.querySelectorAll('.kp').length).toBeGreaterThan(5);
+  });
+
+  it('is never kept for good by the scripts’ cache, as a final is', () => {
+    const status = (s: EspnSummary) => s.header.competitions[0].status;
+    expect(isFinal(status(madeUpSummary()))).toBe(true);
+    expect(isFinal(status(calledOff('STATUS_POSTPONED', 'Postponed', 0)))).toBe(false);
+    expect(isFinal(undefined)).toBe(false);
   });
 });
 

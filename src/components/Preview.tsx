@@ -21,7 +21,7 @@ export function Preview({ g, data }: { g: Game; data: EspnSummary | null }) {
   if (!rows.length && !anyForm && !anyNews && wpHome == null) {
     return (
       <div class="lastplay">
-        <div class="lp-label">Kickoff</div>
+        <div class="lp-label">{g.state === 'off' ? 'Not played' : 'Kickoff'}</div>
         <div class="lp-text">
           {g.clockText} · {g.away.abbr} {g.away.record} at {g.home.abbr} {g.home.record}
         </div>

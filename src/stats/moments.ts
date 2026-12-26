@@ -333,7 +333,7 @@ function returnNote(g: Game, p: Play, inj: Injury): string {
     // Hurt again later: the first return note belongs to this injury only up to then.
     if (injuriesIn(q.fullText).some((r) => r.code === inj.code && r.name === inj.name)) break;
   }
-  return g.state === 'post' && !g.truncated ? 'did not return' : 'not back yet';
+  return g.state === 'in' ? 'not back yet' : 'did not return';
 }
 
 function flagDetail(g: Game, f: Flag & { teamId: string; firstDown: boolean }): string {

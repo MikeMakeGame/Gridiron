@@ -1,5 +1,5 @@
 // Turns ESPN's summary JSON into the one Game shape every component reads.
-import type { EspnCompetitor, EspnDrive, EspnPlay, EspnSituation, EspnSummary, EspnTeam } from './types';
+import type { EspnCompetitor, EspnDrive, EspnPlay, EspnSituation, EspnStatus, EspnSummary, EspnTeam } from './types';
 import { estimateEpa, type EpTable } from '../stats/ep';
 import { pairHome, teamFill, type LineLift, type TeamFill } from './colors';
 import { espnUrlOrWarn } from './hosts';
@@ -114,7 +114,8 @@ export interface GameBreak {
 
 export interface Game {
   id: string;
-  state: 'pre' | 'in' | 'post';
+  /** 'off': postponed, canceled or stopped for good. ESPN calls those over too, but there's no final and no winner. */
+  state: 'pre' | 'in' | 'post' | 'off';
   statusName: string;
   period: number;
   clockText: string; // "Q2 2:14" | "Half" | "Final" ...
@@ -577,7 +578,7 @@ export function buildGame(s: EspnSummary, opts: BuildOptions = {}): Game {
   }
 
   const status = comp.status;
-  let state = status.type.state;
+  let state: Game['state'] = isCalledOff(status) ? 'off' : status.type.state;
   let period = status.period ?? lastPlay?.period ?? 0;
   let clockText =
     status.type.state === 'pre'
@@ -618,6 +619,18 @@ export function buildGame(s: EspnSummary, opts: BuildOptions = {}): Game {
     kickoff: comp.date,
   };
 }
+
+/** ESPN files postponed and canceled games under 'post' as well, with `completed` false. A row named final is one,
+ *  whatever that flag says. */
+export function isCalledOff(status: EspnStatus): boolean {
+  return status.type.state === 'post' && status.type.completed === false && !/^STATUS_FINAL/.test(status.type.name);
+}
+
+/** A game that is over and won't change: a postponed one still will. */
+export const isFinal = (status: EspnStatus | undefined): boolean => status?.type?.state === 'post' && !isCalledOff(status);
+
+/** Nothing has been played: the page shows the preview, and the teams' records where a score would be. */
+export const unplayed = (g: Pick<Game, 'state' | 'plays'>): boolean => g.state === 'pre' || (g.state === 'off' && !g.plays.length);
 
 /** A drive's first snap from scrimmage by its own team (a run or pass, flagged or not): where the drive really began. */
 export function firstSnap(d: Drive): Play | null {

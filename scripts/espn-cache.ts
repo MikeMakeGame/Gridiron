@@ -4,6 +4,7 @@
 // Cached summaries still load, so a stopped batch works with what it already has.
 import { mkdirSync, existsSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { isFinal } from '../src/espn/model';
 
 const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl';
 const CACHE = join(import.meta.dirname, '..', '.cache', 'espn');
@@ -64,14 +65,13 @@ export async function politeBytes(url: string): Promise<Buffer> {
   return Buffer.from(await (await request(url)).arrayBuffer());
 }
 
-/** A finished game never changes, so its summary is cached for good; anything else for maxAgeMin. */
+/** A finished game never changes, so its summary is cached for good; anything else (a postponed game too) for maxAgeMin. */
 export async function summary(id: string, maxAgeMin = 10): Promise<any> {
   mkdirSync(CACHE, { recursive: true });
   const path = join(CACHE, `summary-${id}.json`);
   if (existsSync(path)) {
     const cached = JSON.parse(readFileSync(path, 'utf8'));
-    const final = cached?.header?.competitions?.[0]?.status?.type?.state === 'post';
-    if (final || Date.now() - statSync(path).mtimeMs < maxAgeMin * 60_000) return cached;
+    if (isFinal(cached?.header?.competitions?.[0]?.status) || Date.now() - statSync(path).mtimeMs < maxAgeMin * 60_000) return cached;
   }
   const d = await politeFetch(`${ESPN}/summary?event=${encodeURIComponent(id)}`);
   writeFileSync(path, JSON.stringify(d));

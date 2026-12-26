@@ -7,7 +7,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useErrorBoundary, useMemo, useRef, useState } from 'preact/hooks';
 import { getBaselines, getEpTable, SNAPSHOT } from '../espn/api';
 import { matchClips } from '../espn/clips';
-import { buildGame, firstSnap, periodLabel, type Drive, type Game, type Play, type TeamInfo } from '../espn/model';
+import { buildGame, firstSnap, periodLabel, unplayed, type Drive, type Game, type Play, type TeamInfo } from '../espn/model';
 import { NO_READ, readSummary, replayAt, type ModelRead, type ReplayKnown } from '../espn/read';
 import type { EspnScoreboard, EspnSummary } from '../espn/types';
 import { mergeAhead, type AheadSeen } from '../espn/ahead';
@@ -234,8 +234,8 @@ export function GamePage({ id }: { id: string }) {
   }, [playing, replay, full, replayStuck]);
 
   useEffect(() => {
-    if (g) document.title = `${g.away.abbr} ${g.away.score} – ${g.home.abbr} ${g.home.score} · Gridiron`;
-  }, [g?.away.score, g?.home.score, g?.id]);
+    if (g) document.title = `${unplayed(g) ? `${g.away.abbr} at ${g.home.abbr}` : `${g.away.abbr} ${g.away.score} – ${g.home.abbr} ${g.home.score}`} · Gridiron`;
+  }, [g?.away.score, g?.home.score, g?.id, g && unplayed(g)]);
   // Leaving the game puts the plain title back, so the scoreboard's tab doesn't show a stale score.
   useEffect(
     () => () => {
@@ -267,7 +267,7 @@ export function GamePage({ id }: { id: string }) {
     try {
       const events = moments(g, clipIds);
       const marks = visibleMoments(events, filters);
-      return { events, marks, counts: groupCounts(events), rows: storyRows(marks, dividers(g), g.state !== 'post'), storyProblem: null };
+      return { events, marks, counts: groupCounts(events), rows: storyRows(marks, dividers(g), g.state === 'in'), storyProblem: null };
     } catch (e) {
       return { ...none, storyProblem: logOnce("read the game's story from ESPN's play text", e) };
     }
@@ -306,7 +306,7 @@ export function GamePage({ id }: { id: string }) {
   // Before kickoff only the first tab has anything behind it, whatever the link says.
   const opened = useRef<Tab | null>(null);
   if (g && !opened.current) opened.current = g.state === 'post' ? 'story' : 'now';
-  const tab: Tab = g?.state === 'pre' ? 'now' : picked ?? opened.current ?? 'now';
+  const tab: Tab = g && unplayed(g) ? 'now' : picked ?? opened.current ?? 'now';
   const seenMarks = useRef<number | null>(null);
   if (g && (seenMarks.current == null || tab === 'story')) seenMarks.current = marks.length;
   // No dot during a replay: every step there "lands" a play, and the reader is driving it.
@@ -325,7 +325,7 @@ export function GamePage({ id }: { id: string }) {
   // A sideways flick steps to the tab beside the open one (../hooks/useSwipe). Before kickoff there is only one.
   useSwipe((dir) => {
     const to = TABS[TABS.indexOf(tab) + dir];
-    if (g && g.state !== 'pre' && to) pickTab(to);
+    if (g && !unplayed(g) && to) pickTab(to);
   });
 
   const live = g?.state === 'in';
@@ -400,6 +400,7 @@ export function GamePage({ id }: { id: string }) {
     >
       {() => {
         const g = view;
+        const unkicked = unplayed(g);
         const canReplay = full?.state === 'post' && full.plays.length > 0;
         const poss = ahead?.possession ?? g.situation?.possessionId;
         const lastSnap = [...g.plays].reverse().find((p) => p.kind !== 'kick' || g.plays.length < 3) ?? g.lastPlay;
@@ -442,17 +443,17 @@ export function GamePage({ id }: { id: string }) {
             <div class="game-head" ref={headRef}>
               <header class="scorebar">
                 {/* A team's page lists this game's result, so a stray thumb on the bar mustn't open it during a replay. */}
-                <TeamCell t={withScore(g.away, score.away)} opens={replay == null} poss={poss === g.away.id} tos={sit?.awayTimeouts ?? null} giveaways={giveaways.away} pre={g.state === 'pre'} result={won.away} />
+                <TeamCell t={withScore(g.away, score.away)} opens={replay == null} poss={poss === g.away.id} tos={sit?.awayTimeouts ?? null} giveaways={giveaways.away} pre={unkicked} result={won.away} />
                 <div class="sbar-mid">
-                  <div class={`clock${g.state === 'pre' ? ' is-pre' : ''}`}>{g.clockText}</div>
+                  <div class={`clock${g.state === 'pre' || g.state === 'off' ? ' is-pre' : ''}`}>{g.clockText}</div>
                   {/* On a final too: it's the only way to ask again. The offline copy has nothing to ask. */}
                   {replay != null ? <span class="sbar-tag">Replay</span> : g.state !== 'post' || !SNAPSHOT ? pillAs(true) : null}
                 </div>
-                <TeamCell t={withScore(g.home, score.home)} opens={replay == null} poss={poss === g.home.id} tos={sit?.homeTimeouts ?? null} giveaways={giveaways.home} pre={g.state === 'pre'} result={won.home} />
+                <TeamCell t={withScore(g.home, score.home)} opens={replay == null} poss={poss === g.home.id} tos={sit?.homeTimeouts ?? null} giveaways={giveaways.home} pre={unkicked} result={won.home} />
               </header>
               {/* A screen reader hears a score change as it lands; never in a replay, where every step would speak. */}
               <p class="sr" aria-live="polite">
-                {g.state !== 'pre' && replay == null ? scoreLine(withScore(g.away, score.away), withScore(g.home, score.home), g.state === 'post') : ''}
+                {!unkicked && replay == null ? scoreLine(withScore(g.away, score.away), withScore(g.home, score.home), g.state === 'post') : ''}
               </p>
             </div>
             {/* The dock comes before the tab it opens, so a keyboard and a screen reader meet the tabs first; it is
@@ -467,7 +468,7 @@ export function GamePage({ id }: { id: string }) {
                       class={`tab${tab === t ? ' is-on' : ''}`}
                       aria-selected={tab === t}
                       // Before kickoff there's nothing behind the other four.
-                      disabled={g.state === 'pre' && t !== 'now'}
+                      disabled={unkicked && t !== 'now'}
                       onClick={() => pickTab(t)}
                     >
                       <Icon name={TAB_ICON[t]} size={20} />
@@ -538,7 +539,7 @@ export function GamePage({ id }: { id: string }) {
               <TabGuard key="now" name={tabLabel('now', g)} retryKey={read.acceptedAt} polling={poll.polling}>
                 {() => (
                   <section class="surface" role="tabpanel">
-                    {g.state === 'pre' && <Preview g={g} data={read.data} />}
+                    {unkicked && <Preview g={g} data={read.data} />}
                     {g.state === 'post' && !g.truncated && <LineScore g={g} />}
                     {pivot && drawable(pivot) && <Field g={g} spot={null} play={pivot} />}
                     {sitText && (
@@ -585,7 +586,7 @@ export function GamePage({ id }: { id: string }) {
                     ) : headline && (
                       <div class="lastplay">
                         <div class="lp-label">
-                          {pivot ? `Play of the game · ${periodLabel(pivot.period)} ${pivot.clock}` : live ? 'Last play' : 'Final play'}
+                          {pivot ? `Play of the game · ${periodLabel(pivot.period)} ${pivot.clock}` : g.state === 'post' ? 'Final play' : 'Last play'}
                           {live && replay == null && headline.wallclock && <PlayAge at={headline.wallclock} />}
                         </div>
                         <div class="lp-text" title={headline.text}>
@@ -600,7 +601,7 @@ export function GamePage({ id }: { id: string }) {
                     )}
                     {live && <Earlier d={drive} shown={ahead ? null : headline?.id ?? null} />}
                     <WpRow g={g} onOpen={() => pickTab('story')} />
-                    {g.state !== 'pre' && <Glance g={g} onMore={() => pickTab('stats')} />}
+                    {!unkicked && <Glance g={g} onMore={() => pickTab('stats')} />}
                     {live && replay == null && <AlsoLive board={sb.data} id={id} />}
                     {g.state === 'post' && clips.game.length > 0 && (
                       <div class="game-clips">
@@ -876,7 +877,7 @@ function WpSpark({ g }: { g: Game }) {
 }
 
 function tabLabel(t: Tab, g: Game): string {
-  if (t === 'now') return g.state === 'pre' ? 'Preview' : g.state === 'post' ? 'Final' : 'Live';
+  if (t === 'now') return unplayed(g) ? 'Preview' : g.state === 'post' ? 'Final' : g.state === 'off' ? 'Game' : 'Live';
   return t === 'story' ? 'Story' : t === 'standouts' ? 'Standouts' : t === 'stats' ? 'Stats' : 'Players';
 }
 
