@@ -119,7 +119,7 @@ Reaction tests (`test/reactions.test.ts`) cover the sync model (the rough guess 
 
 Team page tests (`test/team.test.ts`) run on small made-up answers in ESPN's format: the order of a division and its tie-breaks, results from a team's own side, the bye, a season not started, a game on now, a postponed one, no games left and a playoff game still to be set, the marks turned round for the defense, whatever arrives late or not at all, and an offline copy that reads the same as the whole answers. `test/route.test.ts` checks where Back lands (a game's tab, a browsed week at its scroll, a link opened on its own). `test/punts.test.ts` counts punts on plays with a wiped-out kick, a blocked one and a fumbled return, and at a replay's cut.
 
-The two JSON files in `test/fixtures/` are ESPN's own play text, so they stay out of git (ESPN's terms don't grant redistributing it). `python -X utf8 -I scripts/make_fixtures.py` rebuilds them from the local ESPN cache; without them, the tests that read them skip with a console line and the rest run.
+The two JSON files in `test/fixtures/` are ESPN's own play text, so they stay out of git (ESPN's terms don't grant redistributing it). `python -X utf8 -I scripts/make_fixtures.py` rebuilds them from the local ESPN cache, and on a fresh clone prints the one command that fetches the 13 games it needs (`npx tsx scripts/cache-games.ts <ids>`, one polite request each); without them, the tests that read them skip with a console line and the rest run.
 
 ### Hosting (GitHub Pages)
 
