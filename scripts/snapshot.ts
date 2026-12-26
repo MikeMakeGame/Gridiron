@@ -1,8 +1,10 @@
-// Freezes this week's games into snapshot-public/ so `vite build --mode snapshot` makes a self-contained copy
+// Freezes this week's games, and every team's page, into snapshot-public/ so `vite build --mode snapshot` makes a self-contained copy
 // for hosts that block network access. Usage: npx tsx scripts/snapshot.ts [--week N]
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { politeBytes, scoreboard, summary } from './espn-cache';
+import { politeBytes, politeFetch, scoreboard, summary } from './espn-cache';
+import { slimLeaders, slimSchedule, slimStandings, slimStats } from './snapshot-teams';
+import TEAMS from '../src/espn/teams.json';
 
 const ROOT = join(import.meta.dirname, '..');
 const OUT = join(ROOT, 'snapshot-public');
@@ -55,9 +57,38 @@ for (const e of sb.events) {
   const adv = join(ROOT, 'public', 'data', 'games', `${e.id}.json`);
   if (existsSync(adv)) cpSync(adv, join(OUT, 'data', 'games', `${e.id}.json`));
 }
-for (const f of ['ep_table.json', 'calibration.json']) {
+for (const f of ['ep_table.json', 'calibration.json', 'baselines.json', 'teams.json']) {
   const p = join(ROOT, 'public', 'data', f);
   if (existsSync(p)) cpSync(p, join(OUT, 'data', f));
+}
+
+// Every team's page: the standings, then each team's schedule, season stats and leaders. A team whose read fails is
+// left out and named; its page then says it couldn't load that part.
+const V2 = 'https://site.api.espn.com/apis/v2/sports/football/nfl';
+const SITE = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl';
+const save = (name: string, d: unknown) => {
+  const json = JSON.stringify(d);
+  teamBytes += json.length;
+  writeFileSync(join(OUT, 'snap', name), json);
+};
+let teamBytes = 0;
+const inCopy = new Set<string>(sb.events.map((e: any) => e.id));
+save('standings.json', slimStandings(await politeFetch(`${V2}/standings?level=3&seasontype=2`)));
+for (const t of TEAMS) {
+  const a = t.abbreviation.toLowerCase();
+  logos.set(t.logo.split('/').pop()!, t.logo.replace('https://a.espncdn.com', ''));
+  const parts: [string, string, (d: any) => unknown][] = [
+    ['schedule', 'schedule', (d) => slimSchedule(d, inCopy)],
+    ['statistics', 'statistics', slimStats],
+    ['athletes-statistics', 'athletes/statistics', slimLeaders],
+  ];
+  for (const [name, path, slim] of parts) {
+    try {
+      save(`team-${a}-${name}.json`, slim(await politeFetch(`${SITE}/teams/${a}/${path}?seasontype=2`)));
+    } catch (e) {
+      console.error(`snapshot: no ${name} for ${t.abbreviation}: ${e}`);
+    }
+  }
 }
 
 // Small dark-background logos (as the live app uses), so the snapshot never reaches for ESPN's CDN.
@@ -71,4 +102,4 @@ for (const name of logos.keys()) {
   }
 }
 
-console.log(`snapshot: ${sb.events.length} games, ${(bytes / 1024).toFixed(0)} KB of summaries, ${logos.size} logos`);
+console.log(`snapshot: ${sb.events.length} games, ${(bytes / 1024).toFixed(0)} KB of summaries, ${(teamBytes / 1024).toFixed(0)} KB of team pages, ${logos.size} logos`);

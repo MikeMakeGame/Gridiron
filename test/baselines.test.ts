@@ -15,6 +15,8 @@ import {
   type StatKey,
 } from '../src/stats/baselines';
 
+import { teamSeasonsProblem, type TeamSeasons } from '../src/stats/teamseason';
+
 // Node's own modules, loaded by name: the tsconfig is the browser's (no @types/node), and only a few tests need them.
 const nodeMod = (name: string) => import(/* @vite-ignore */ name) as Promise<any>;
 const { spawnSync } = await nodeMod('node:child_process');
@@ -216,6 +218,16 @@ describe.skipIf(!PY)('scripts/nflverse_build.py writes baselines.json', () => {
     expect(b.impact.sack).toBe(1.5);
     expect(b.impact.fgMake).toEqual([[40, 1]]);
     for (const k of Object.keys(b.windows.season.team.rates)) expect(STATS[k as StatKey], `${k} is a stat the page knows`).toBeDefined();
+    // teams.json, from the same rows: this season's games only, and one side's offense is the other's defense.
+    const t = JSON.parse(readFileSync(join(dir, 'teams.json'), 'utf8')) as TeamSeasons;
+    expect(teamSeasonsProblem(t)).toBeNull();
+    expect(t.season).toBe(2026);
+    expect(Object.keys(t.teams)).toEqual(['AAA', 'BBB']);
+    expect(t.teams.AAA.games).toBe(4);
+    expect(t.teams.AAA.off.totals.totalYards).toBe(73);
+    expect(t.teams.BBB.off.totals.rushingYards).toBe(40);
+    expect(t.teams.AAA.def).toEqual(t.teams.BBB.off);
+    expect(t.teams.BBB.def).toEqual(t.teams.AAA.off);
   });
 
   it('counts only weeks whose every scheduled game is in: one Thursday game doesn’t make week 4 count', () => {

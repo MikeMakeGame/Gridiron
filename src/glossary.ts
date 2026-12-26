@@ -9,6 +9,8 @@ export const GLOSSARY: Record<string, string> = {
   'Avg 3rd-down distance': 'Yards to go on the average 3rd down. Shorter means the early downs worked.',
   'Points / drive': 'Points scored per possession.',
   'Turnovers (win % given away)': 'Giveaways, and how much of their own win probability they cost.',
+  'Turnovers / game': 'Giveaways on offense; on defense, takeaways.',
+  'Sacks / game': 'Sacks taken on offense; on defense, sacks made.',
   'Avg drive start': 'Where drives began on average: field position.',
   'Pass EPA / dropback': 'EPA on passes, sacks and scrambles, per dropback.',
   'Rush EPA / carry': 'EPA on designed runs, per carry.',

@@ -5,7 +5,7 @@ import type { EpTable } from '../stats/ep';
 import { baselinesProblem, type Baselines } from '../stats/baselines';
 import { RetryAfterError, retryAfterMs, SLOW_DOWN_MS } from '../hooks/poller';
 
-const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl';
+export const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl';
 export const SNAPSHOT = import.meta.env.MODE === 'snapshot';
 
 // One cooldown for the whole tab: when ESPN pushes back on any request, every poller waits it out, new ones too.
@@ -13,7 +13,7 @@ let espnNotBefore = 0;
 const slowDown = (ms: number) =>
   `ESPN asked us to slow down; trying again ${ms < 60_000 ? 'shortly' : `in ${Math.round(ms / 60_000)} min`}`;
 
-async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+export async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   const early = espnNotBefore - Date.now();
   if (early > 0) throw new RetryAfterError(slowDown(early), early); // no request goes out
   // The pill and the page show these messages, so a browser's own wording ("Failed to fetch", "Unexpected token <")
@@ -67,7 +67,7 @@ export function checkScoreboard(s: unknown): EspnScoreboard {
   return s as EspnScoreboard;
 }
 
-async function getOptional<T>(url: string): Promise<T | null> {
+export async function getOptional<T>(url: string): Promise<T | null> {
   try {
     const r = await fetch(url);
     if (!r.ok) {

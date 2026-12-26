@@ -8,6 +8,7 @@ import { usePoll } from '../hooks/usePoll';
 import type { NextPoll } from '../hooks/poller';
 import { Fresh } from './Fresh';
 import { Logo } from './Logo';
+import { teamTap } from './teamTap';
 import { linkTo, setBoardWeek, useBoardWeek } from '../route';
 import { stepWeek, weekKey, weekLabel, weekStops } from '../weeks';
 import { setTheme, useTheme, type Theme } from '../theme';
@@ -210,8 +211,11 @@ function TeamRow({ t, showScore, poss, winner }: { t: TeamInfo; showScore: boole
   const res = winner ? (winner === t.id ? ' is-winner' : ' is-loser') : '';
   return (
     <div class={`sb-team${res}${fillClass(t)}`} style={teamVars(t)}>
-      {t.logo && <Logo src={smallLogo(t.logo)} abbr={t.abbr} size={28} on={t.fill?.logo} />}
-      <span class="abbr">{t.abbr}</span>
+      {/* The logo and the letters open the team's page; the rest of the tile opens the game. */}
+      <span class="team-tap" {...teamTap(t.abbr)}>
+        {t.logo && <Logo src={smallLogo(t.logo)} abbr={t.abbr} size={28} on={t.fill?.logo} />}
+        <span class="abbr">{t.abbr}</span>
+      </span>
       {poss && <span class="poss" aria-label="has the ball" />}
       <span class="rec">{t.record}</span>
       {showScore && <span class="score">{t.score}</span>}

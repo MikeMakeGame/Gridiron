@@ -8,6 +8,7 @@ import type { Baselines } from '../stats/baselines';
 import { GROUP_NAME, nflverseQbEpa, standouts, STANDOUT_MIN, weightsFrom, type Standout } from '../stats/players';
 import { fillClass, signed, teamVars } from '../format';
 import { Term, TipNote, useTips } from './Tip';
+import { teamTap } from './teamTap';
 
 let warnedNoEp = false;
 
@@ -59,7 +60,9 @@ function Block({ title, tone, list, g }: { title: string; tone: 'good' | 'rough'
         <ol class="so-list">
           {list.map((s) => (
             <li class={`so-card is-${tone}${fillClass(s.team)}`} key={s.line.key} style={teamVars(s.team)}>
-              <span class="so-team">{s.team.abbr}</span>
+              <span class="so-team" {...teamTap(s.team.abbr)}>
+                {s.team.abbr}
+              </span>
               <span class="so-name">{s.line.name}</span>
               {s.group && <span class="so-pos">{GROUP_NAME[s.group]}</span>}
               <span class="so-score" aria-label={`impact ${signed(s.impact.total, 1)} expected points`}>

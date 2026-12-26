@@ -70,5 +70,16 @@ Team tiles wear the team's own colour: an element with `.has-fill` also carries 
 - `.footer`: data credits, with links to the nflverse data and its CC BY 4.0 license and a line on what Gridiron changed; `.footer a` underlined.
 - `.empty`, `.error` states (one line, centered).
 
+## Team page
+- `.app.view-team`; its own styles are in `src/components/team.css`. Any element that opens a team's page carries `data-team` (`components/teamTap.ts`); on a scoreboard band that is `.team-tap`, holding the logo and `.abbr`.
+- `.tm-head` (the plate, in the team's fill): `img.logo`, `h1.tm-name`, `.tm-place` ("1st in AFC West · Division won"), `.tm-record`.
+- `section.tm-part`: one part of the page, with its own safety net; `p.tm-none` is its one-line state (`.is-error` when a read failed).
+- `dl.tm-recs`: the eight splits, each a `div` of `dt` and `dd`.
+- `ol.tm-strip` of `.tm-cell` (a link; a plain box in the offline copy when it doesn't hold that game): `.tm-wk`, `img.logo`, `.tm-opp` ("@KC"), `.tm-res` (`b` is the W, L or T, then the score; a date, "TBD", "Live" or "Off"). Modifiers `.is-w`, `.is-l`, `.is-t`, `.is-in`, `.is-pre`, `.is-off`, `.is-bye`.
+- the next game is the scoreboard's own `.sb-game` tile.
+- `.tm-div`: `.tm-div-head`, then `a.tm-div-row` per team (`.is-here` for the open one): `.tm-div-team` (a plate in its fill; `small` says "Won", "In" or "Out"), record, games behind, division record, streak.
+- "How they play" is the `.base-switch` and a `.cmp` whose heads are Offense and Defense.
+- `dl.tm-leaders` of `.tm-lead-group`: `dt`, then per player a `dd` with `.tm-lead-name`, `b` and `.tm-lead-line`.
+
 ## Motion
 Only two things animate: `.play.is-new` (one-shot fade) and `.drive-cap.cap-live` / `.wp-now` (slow pulse). Respect `prefers-reduced-motion`. (The tabs' colour change is a hover transition, not motion.)

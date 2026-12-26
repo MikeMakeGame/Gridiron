@@ -10,6 +10,7 @@ import type { Clip } from '../espn/clips';
 import { GROUP_LABEL, GROUP_SHAPE, GROUPS, type MomentGroup, type StoryRow } from '../stats/moments';
 import { fillClass, teamVars } from '../format';
 import { WpDelta } from './Badges';
+import { teamTap } from './teamTap';
 
 export function KeyPlays({
   g,
@@ -92,7 +93,9 @@ export function KeyPlays({
             >
               <div class="kp-head">
                 {/* The team as a chip, so "NO" reads as New Orleans and never as "no highlight". */}
-                <span class={`kp-team${fillClass(t)}`}>{t.abbr}</span>
+                <span class={`kp-team${fillClass(t)}`} {...teamTap(t.abbr)} tabIndex={-1}>
+                  {t.abbr}
+                </span>
                 <b class="kp-kind">{m.label}</b>
                 <span class="kp-when">
                   {periodLabel(m.play.period)} {m.play.clock}
