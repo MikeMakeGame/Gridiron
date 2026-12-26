@@ -903,7 +903,7 @@ function turnoverCounts(g: Game): { away: number; home: number } {
   const h = fromBox(g.home.id);
   if (!g.truncated && Number.isFinite(a) && Number.isFinite(h)) return { away: a, home: h };
   const lost = giveaways(g);
-  return { away: lost.filter((id) => id === g.away.id).length, home: lost.filter((id) => id === g.home.id).length };
+  return { away: lost.filter((x) => x.teamId === g.away.id).length, home: lost.filter((x) => x.teamId === g.home.id).length };
 }
 
 // Two rows from the Stats tab, the ones a glance wants: who's moving the ball, who's had it. (Turnovers are already

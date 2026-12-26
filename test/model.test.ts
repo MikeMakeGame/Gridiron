@@ -181,7 +181,7 @@ describe('buildGame play classification', () => {
     expect([m.kind, m.teamId, m.aboutId]).toEqual(['fumble', HOME, AWAY]);
   });
 
-  it("doesn't charge a muffed punt to the punting team as its turnover", () => {
+  it('charges a muffed punt to the returning team, as the box score does, never to the punting team', () => {
     const g = buildGame(
       summary([
         play({
@@ -201,7 +201,7 @@ describe('buildGame play classification', () => {
       { ep: EP },
     );
     expect(teamNumbers(g, g.home).turnovers).toBe(0);
-    expect(teamNumbers(g, g.away).turnovers).toBe(0);
+    expect(teamNumbers(g, g.away).turnovers).toBe(1);
   });
 
   it('scores a safety as -2 points for the offense', () => {

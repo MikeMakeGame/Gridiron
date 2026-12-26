@@ -120,7 +120,7 @@ describe('every kind of Story event, on made-up rows in ESPN’s format', () => 
       const r = ROWS.find((x) => x.id === id)!;
       const g = buildGame(madeUpSummary([{ ...r, text, end: { ...r.end, team: { id: o.end ?? r.end.team!.id! } } }]));
       const m = moments(g).find((x) => x.primary);
-      return { kind: m?.kind, names: m?.aboutId, lost: giveaways(g) };
+      return { kind: m?.kind, names: m?.aboutId, lost: giveaways(g).map((x) => x.teamId) };
     };
 
     it('an interception fumbled straight back is still the interceptor’s, and the passer’s giveaway', () => {
@@ -139,9 +139,14 @@ describe('every kind of Story event, on made-up rows in ESPN’s format', () => 
       expect(one(ROW.kickoffTeamFlag, back)).toEqual({ kind: undefined, names: undefined, lost: [] });
     });
 
+    it('a kickoff muffed to the kickers is the returner’s side’s lost ball', () => {
+      const text = 'A.Kicker kicks 57 yards from AWY 35 to HOM 8. R.Returner MUFFS catch, RECOVERED by AWY-G.Gunner at HOM 10.';
+      expect(one(ROW.kickoffTeamFlag, text, { end: AWAY.id })).toEqual({ kind: 'fumble', names: HOME.id, lost: [HOME.id] });
+    });
+
     it('a blocked kick, a safety and a stop on 4th down are nobody’s giveaway', () => {
       // On the whole made-up game: an interception (home), a fumble (away) and a muffed punt (home).
-      expect(giveaways(game()).sort()).toEqual([HOME.id, HOME.id, AWAY.id].sort());
+      expect(giveaways(game()).map((x) => x.teamId).sort()).toEqual([HOME.id, HOME.id, AWAY.id].sort());
     });
   });
 

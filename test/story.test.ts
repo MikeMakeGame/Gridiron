@@ -351,7 +351,7 @@ describe.skipIf(cached.length === 0)(`every cached game (${cached.length})`, () 
       const g = buildGame(s);
       for (const t of [g.away, g.home]) {
         const box = Number(g.box?.teams?.find((b) => b.team.id === t.id)?.statistics.find((x) => x.name === 'turnovers')?.displayValue);
-        const n = giveaways(g).filter((id) => id === t.id).length;
+        const n = giveaways(g).filter((x) => x.teamId === t.id).length;
         if (Number.isFinite(box) && n !== box) off.push(`${file} ${t.abbr}: ${n}, box ${box}`);
       }
     }

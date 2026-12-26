@@ -126,8 +126,8 @@ const lostMuff = (p: Play) => p.kind === 'punt' && !p.noPlay && /\bmuffs\b/i.tes
 
 /** Who gave the ball away, once per giveaway, counted from the plays as ESPN's box score counts them (a blocked kick, a
  *  safety and a stop on 4th down are none). A play that changes hands twice counts its last loss only. */
-export function giveaways(g: Pick<Game, 'home' | 'away' | 'plays'>): string[] {
-  return g.plays.filter((p) => lostMuff(p) || (p.turnover && !blockedKick(p) && !/safety/i.test(p.typeText))).map((p) => lostBy(g, p));
+export function giveaways(g: Pick<Game, 'home' | 'away' | 'plays'>): { play: Play; teamId: string }[] {
+  return g.plays.filter((p) => lostMuff(p) || (p.turnover && !blockedKick(p) && !/safety/i.test(p.typeText))).map((play) => ({ play, teamId: lostBy(g, play) }));
 }
 
 /** Kinds whose label says what happened to the other side of `teamId`. A blocked kick is the exception: its label is the

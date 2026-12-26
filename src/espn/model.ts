@@ -459,13 +459,11 @@ export function buildGame(s: EspnSummary, opts: BuildOptions = {}): Game {
       const scrimmage = attempt && !noPlay;
       // ESPN's flag misses some fumbles; a 4th-down possession change is a turnover on downs, not a giveaway. A kick's
       // returner who fumbles it back leaves the ball with the side that kicked it, so no change of hands shows there:
-      // ESPN's own play type says it (its box score counts these; seen in two of the four finals checked, 2026 week 16).
-      // A kickoff's returner who does the same can come as a plain "Kickoff", and then only the text says it (4 on the
-      // 2026 cache, each in the box score's count).
+      // ESPN's own play type says it, or, on a plain "Kickoff", only the text does. Its box score counts both.
       const fumbledBack =
         !noPlay &&
         (/^fumble recovery \(opponent\)$/i.test(p.type?.text ?? '') ||
-          (kind === 'kick' && /\bFUMBLES\b/.test(asRuled(p.text)) && lastRecovery({ home, away }, p.text) === offenseId));
+          (kind === 'kick' && /\b(FUMBLES|MUFFS)\b/.test(asRuled(p.text)) && lastRecovery({ home, away }, p.text) === offenseId));
       const turnover = !!p.isTurnover || fumbledBack || (scrimmage && down !== 4 && endTeamId !== offenseId && offPts <= 0);
       const td = scrimmage && offPts >= 6;
       const wp = wpById.get(p.id) ?? null;
