@@ -3,7 +3,7 @@ import { getScoreboard, SNAPSHOT, type WeekRef } from '../espn/api';
 import { boardInterval } from '../espn/cadence';
 import type { EspnEvent, EspnScoreboard } from '../espn/types';
 import { clockLabel, homeBeside, teamInfo, type TeamInfo } from '../espn/model';
-import { fillClass, kickoffText, smallLogo, teamVars } from '../format';
+import { dayTitle, fillClass, kickoffClock, kickoffText, smallLogo, teamVars } from '../format';
 import { usePoll } from '../hooks/usePoll';
 import type { NextPoll } from '../hooks/poller';
 import { Fresh } from './Fresh';
@@ -105,7 +105,9 @@ export function Scoreboard() {
       )}
       <div class="sb-list">
         <Group title="Live" games={live} />
-        <Group title="Upcoming" games={pre} />
+        {byDay(pre).map((d) => (
+          <Group key={d.title} title={d.title} games={d.games} underDay />
+        ))}
         <Group title="Final" games={post} />
         <Group title="Postponed or canceled" games={off} />
       </div>
@@ -115,16 +117,31 @@ export function Scoreboard() {
   );
 }
 
-function Group({ title, games }: { title: string; games: EspnEvent[] }) {
+// Tiles sit two to a row; an odd one out takes the whole row, so a group never leaves a hole (and a game that stands
+// alone in its slot, a Sunday or Monday night, gets the big tile).
+function Group({ title, games, underDay }: { title: string; games: EspnEvent[]; underDay?: boolean }) {
   if (!games.length) return null;
   return (
     <>
       <h2 class="sb-group">{title}</h2>
-      {games.map((e) => (
-        <GameCard key={e.id} e={e} />
+      {games.map((e, i) => (
+        <GameCard key={e.id} e={e} wide={i === games.length - 1 && games.length % 2 === 1} underDay={underDay} />
       ))}
     </>
   );
+}
+
+/** Upcoming games by the day they kick off, in order; games with no time set come last under their own heading,
+ *  because their date is a placeholder. */
+export function byDay(games: EspnEvent[], now = new Date()): { title: string; games: EspnEvent[] }[] {
+  const out: { title: string; games: EspnEvent[] }[] = [];
+  for (const e of byKickoff(games)) {
+    const title = timeSet(e) ? dayTitle(e.date, now) : 'Upcoming';
+    const last = out[out.length - 1];
+    if (last?.title === title) last.games.push(e);
+    else out.push({ title, games: [e] });
+  }
+  return out;
 }
 
 /** Night (the default) or day (high contrast for sunlight); remembered on this device. */
@@ -151,7 +168,8 @@ export function byKickoff(games: EspnEvent[], latestFirst = false): EspnEvent[] 
   return [...timed, ...games.filter((e) => !timeSet(e))];
 }
 
-export function GameCard({ e }: { e: EspnEvent }) {
+/** `wide`: the tile takes a whole row. `underDay`: a heading above names the day, so the tile gives only the time. */
+export function GameCard({ e, wide, underDay }: { e: EspnEvent; wide?: boolean; underDay?: boolean }) {
   const c = e.competitions[0];
   const st = e.status.type.state;
   const away = teamInfo(c.competitors.find((x) => x.homeAway === 'away')!);
@@ -166,7 +184,7 @@ export function GameCard({ e }: { e: EspnEvent }) {
       ? 'OT'
       : ''
     : st === 'pre'
-      ? kickoffText(e.date, timeSet(e))
+      ? (underDay ? kickoffClock : kickoffText)(e.date, timeSet(e))
       : clockLabel(e.status.type.name, e.status.period ?? 0, e.status.displayClock, e.status.type.shortDetail);
   const winner = done ? (home.score > away.score ? home.id : away.score > home.score ? away.id : '') : '';
   const showScore = st === 'in' || done;
@@ -174,7 +192,7 @@ export function GameCard({ e }: { e: EspnEvent }) {
   const meta = c.broadcasts?.[0]?.names?.join('/') ?? '';
 
   return (
-    <a class={`sb-game is-${st === 'in' ? 'live' : st === 'pre' ? 'pre' : 'final'}${close ? ' is-close' : ''}`} href={`#/g/${e.id}`} onClick={linkTo(e.id)}>
+    <a class={`sb-game is-${st === 'in' ? 'live' : st === 'pre' ? 'pre' : 'final'}${close ? ' is-close' : ''}${wide ? ' is-wide' : ''}`} href={`#/g/${e.id}`} onClick={linkTo(e.id)}>
       <div class="sb-teams">
         <TeamRow t={away} showScore={showScore} poss={sit?.possession === away.id} winner={winner} />
         <TeamRow t={home} showScore={showScore} poss={sit?.possession === home.id} winner={winner} />
@@ -190,7 +208,7 @@ export function GameCard({ e }: { e: EspnEvent }) {
           {st === 'in' && sit?.downDistanceText && (
             <div class={`sb-sit${sit.isRedZone ? ' is-redzone' : ''}`}>
               {sit.isRedZone && <Icon name="zone" size={12} label="Red zone" />}
-              {sit.downDistanceText}
+              {sit.downDistanceText.replace(' at ', ' · ')}
             </div>
           )}
           {st === 'pre' && meta && <div class="sb-meta">{meta}</div>}

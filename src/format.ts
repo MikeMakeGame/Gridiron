@@ -52,6 +52,25 @@ export function kickoffText(iso: string, timeValid = true): string {
   return d.toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 }
 
+/** The time alone, "10:00 AM", for a tile under a heading that already names the day. */
+export function kickoffClock(iso: string, timeValid = true): string {
+  return timeValid ? new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : kickoffText(iso, false);
+}
+
+/** The day a game kicks off, as a heading: "Today", "Tomorrow" or "Sunday", then the date. Local time. */
+export function dayTitle(iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  const date = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const day =
+    d.toDateString() === now.toDateString()
+      ? 'Today'
+      : d.toDateString() === tomorrow.toDateString()
+        ? 'Tomorrow'
+        : d.toLocaleDateString(undefined, { weekday: 'long' });
+  return `${day} · ${date}`;
+}
+
 // Win probability for a team, never "100%" or "0%" while the game is still going.
 export function wpText(x: number, final = false): string {
   if (!final) {

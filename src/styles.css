@@ -78,7 +78,7 @@ img { display: block; }
   padding-block: 0 calc(64px + env(safe-area-inset-bottom, 0px));
 }
 .topbar, .scorebar { margin-inline: calc(-1 * var(--gl)) calc(-1 * var(--gr)); }
-.view-scoreboard { padding-bottom: 24px; }
+.view-scoreboard { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); } /* clear of the week bar */
 
 /* shared atoms ------------------------------------------------------------ */
 .logo { width: 30px; height: 30px; object-fit: contain; flex: none; }
@@ -117,7 +117,7 @@ img { display: block; }
 
 /* topbar + scoreboard ------------------------------------------------------ */
 .topbar {
-  display: flex; align-items: center; gap: 12px; padding: 14px var(--gr) 12px var(--gl);
+  display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 6px var(--gr) 5px var(--gl);
   border-bottom: 1px solid var(--line);
 }
 .brand { font-weight: 700; font-size: 20px; letter-spacing: .16em; text-transform: uppercase; display: flex; align-items: center; gap: 9px; }
@@ -132,18 +132,19 @@ img { display: block; }
 }
 .week-next:active { background: var(--s2); }
 
-/* group headings are thin rules; the games are tiles with room between them */
-.sb-list { display: grid; gap: 10px; padding-bottom: 8px; }
+/* group headings are thin rules; the games are tiles, two to a row (`.is-wide`, a group's odd one out, takes the row) */
+.sb-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; padding-bottom: 4px; }
 .sb-group {
-  grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 22px var(--pad) 2px;
-  font: 700 12px/1 var(--disp); letter-spacing: .2em; text-transform: uppercase; color: var(--tx3);
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 11px var(--pad) 1px;
+  font: 700 12px/1 var(--disp); letter-spacing: .16em; text-transform: uppercase; color: var(--tx3);
 }
 .sb-group::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 
-/* a tile is the matchup as a score bug: each team a band in its own colour (away on top), the clock and the down &
-   distance in a plain box on the right, the win-probability bar along the bottom */
+/* a tile is the matchup as a score bug: each team a band in its own colour (away on top), the kickoff time in a plain
+   box on the right (a live tile's clock and down & distance in a strip under the bands), the win-probability bar along
+   the bottom. A wide tile has room for that box beside the bands in every state. */
 .sb-game {
-  display: grid; grid-template-columns: 1fr auto; align-items: stretch;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch;
   border: 1px solid var(--line); border-left: 3px solid var(--line2); border-radius: 4px;
   position: relative; overflow: hidden; background: var(--bg);
 }
@@ -152,54 +153,66 @@ img { display: block; }
 .sb-game:active { background: var(--s2); }
 .sb-game.is-live { background: var(--s1); border-left-color: var(--live); }
 .sb-game.is-close { border-left-color: var(--warn); }
+.sb-game.is-wide { grid-column: 1 / -1; }
 .sb-teams { min-width: 0; display: grid; }
-.sb-team { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 7px 14px 7px 11px; }
-.sb-team .abbr { font-weight: 700; font-size: 22px; letter-spacing: .04em; min-width: 44px; line-height: 1; }
-.sb-team .rec { font: 500 13px/1 var(--disp); color: var(--tx3); letter-spacing: .06em; }
-.sb-team .poss { margin-left: -4px; }
-.sb-team .score { margin-left: auto; font-weight: 700; font-size: 30px; line-height: 1; min-width: 2ch; text-align: right; }
+.sb-team { display: flex; align-items: center; gap: 6px; min-height: 33px; padding: 3px 11px 5px 7px; }
+.sb-team .logo { width: 25px; height: 25px; }
+.sb-team .abbr { font-weight: 700; font-size: 20px; letter-spacing: .03em; line-height: 1; }
+.sb-team .rec { font: 500 12.5px/1 var(--disp); color: var(--tx3); letter-spacing: .04em; white-space: nowrap; }
+.sb-team .score { margin-left: auto; font-weight: 700; font-size: 27px; line-height: 1; min-width: 2ch; text-align: right; }
+.is-wide .sb-team { gap: 10px; min-height: 35px; padding-inline: 11px 14px; }
+.is-wide .sb-team .abbr { min-width: 40px; }
+.is-wide .sb-team .rec { font-size: 13px; }
+.is-wide .sb-team .poss { margin-left: -4px; }
 /* the loser steps back by colour, not opacity, so its letters keep their contrast */
 .sb-team.is-loser .abbr, .sb-team.is-loser .rec { color: var(--tx4); }
 .sb-team.is-loser .score { color: var(--tx3); }
 .sb-team.is-loser .logo { opacity: .6; }
 /* out of the grid, left of the scores, so every final's scores share one right edge */
 .sb-ot {
-  position: absolute; top: 50%; right: 64px; transform: translateY(-50%);
-  font: 700 13px/1 var(--disp); letter-spacing: .14em; color: var(--tx2); z-index: 1;
-  padding: 4px 6px 3px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line2);
+  position: absolute; top: 50%; right: 43px; transform: translateY(-50%);
+  font: 700 11.5px/1 var(--disp); letter-spacing: .06em; color: var(--tx2); z-index: 1;
+  padding: 3px 4px 2px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line2);
 }
+.is-wide .sb-ot { right: 64px; }
 .sb-team.is-winner .score { color: var(--hi); }
 .sb-team .logo { border-radius: 50%; box-shadow: 0 0 0 1px rgb(var(--sheen) / .06); }
 /* on its team's fill: every letter in the fill's own text colour (never dimmed, so it keeps its contrast); the
    stripe is the team's other colour; the final's winner gets a notch pointing at its score, the loser a lighter score */
-.sb-team.has-fill { background: var(--fill); color: var(--on-fill); box-shadow: inset 0 -3px 0 var(--fill2); }
+.sb-team.has-fill { background: var(--fill); color: var(--on-fill); box-shadow: inset 0 -2px 0 var(--fill2); }
 .sb-team.has-fill .rec, .sb-team.has-fill.is-loser .abbr, .sb-team.has-fill.is-loser .rec,
 .sb-team.has-fill.is-loser .score, .sb-team.has-fill.is-winner .score { color: var(--on-fill); }
 /* the loser's score is lighter and smaller, filled or not, so the result never rests on colour alone */
-.sb-team.is-loser .score { font-weight: 500; font-size: 24px; }
+.sb-team.is-loser .score { font-weight: 500; font-size: 23px; }
 .sb-team.has-fill.is-loser .logo { opacity: 1; }
 .sb-team.has-fill .logo { box-shadow: none; }
 /* the winner: a mark at the band's edge pointing at its score, in the fill's own text colour (4.5:1 or better) */
 .sb-team.is-winner { position: relative; }
 .sb-team.is-winner::after {
   content: ""; position: absolute; right: 2px; top: 50%; margin-top: -6px;
-  border: 6px solid transparent; border-left-width: 0; border-right-color: var(--on-fill, var(--tx));
+  border: 5px solid transparent; border-left-width: 0; border-right-color: var(--on-fill, var(--tx));
 }
 /* two fills that read as one even after the home side tried its other colour: a gap of page between them */
 .sb-team.is-split { border-top: 3px solid var(--bg); }
 .has-fill .poss { box-shadow: 0 0 0 1.5px var(--on-fill); }
 .has-fill .logo-ph { background: none; color: var(--on-fill); box-shadow: inset 0 0 0 1px var(--on-fill); }
 .sb-side {
-  display: flex; flex-direction: column; justify-content: center; align-items: flex-end; gap: 7px; min-width: 110px; max-width: 146px;
-  padding: 8px 14px 8px 12px; text-align: right;
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-end; gap: 4px; width: 62px;
+  padding: 5px 7px 5px 5px; text-align: right;
 }
-.sb-status { display: inline-flex; align-items: center; gap: 6px; font: 700 19px/1 var(--disp); letter-spacing: .04em; text-transform: uppercase; }
+.is-wide .sb-side { width: auto; min-width: 110px; max-width: 150px; gap: 6px; padding: 5px 14px 5px 12px; }
+.sb-status { display: inline-flex; align-items: center; gap: 6px; font: 700 14.5px/1.05 var(--disp); letter-spacing: .02em; text-transform: uppercase; }
+.is-wide .sb-status { font-size: 18px; letter-spacing: .04em; }
 .sb-status .icon { color: var(--tx3); }
 .sb-game.is-live .sb-status .icon { color: var(--live); }
-.sb-game.is-final .sb-status { color: var(--tx2); font-size: 15px; letter-spacing: .14em; }
-.sb-game.is-pre .sb-status { font-size: 17px; }
 .sb-game.is-close .sb-status { color: var(--warn); }
-.sb-sit, .sb-meta { display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px; font: 500 13px/1.15 var(--disp); letter-spacing: .06em; text-transform: uppercase; color: var(--tx2); }
+.sb-sit, .sb-meta { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; font: 500 12px/1.1 var(--disp); letter-spacing: .04em; text-transform: uppercase; color: var(--tx2); }
+.is-wide .sb-sit, .is-wide .sb-meta { font-size: 13.5px; letter-spacing: .05em; }
+/* a live half-width tile: the clock left, the down & distance right, in one strip under the bands */
+.sb-game.is-live:not(.is-wide) { grid-template-columns: minmax(0, 1fr); }
+.sb-game.is-live:not(.is-wide) .sb-side { flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; width: auto; min-height: 25px; padding: 3px 8px 3px 7px; }
+.sb-game.is-live:not(.is-wide) .sb-status { white-space: nowrap; }
+.sb-game.is-live:not(.is-wide) .sb-status .icon { display: none; }
 .sb-meta .icon { color: var(--tx3); }
 .sb-sit.is-redzone { color: var(--bad); font-weight: 700; }
 /* the win-probability bar is the tile's bottom edge, under the bands (never on a fill of its own colour) */
@@ -907,7 +920,7 @@ img { display: block; }
 .topbar .week .week-step.is-next { width: auto; padding: 0 6px; font-size: 14px; letter-spacing: .1em; color: var(--live); }
 /* the top-bar arrows are for wide screens; phones get the bottom bar */
 @media (max-width: 719px) { .topbar .week { display: none; } .topbar .fresh { margin-left: auto; } }
-@media (min-width: 720px) { .weekbar { display: none; } }
+@media (min-width: 720px) { .weekbar { display: none; } .view-scoreboard { padding-bottom: 24px; } }
 
 /* day/night switch: a half-filled disc, 44 px to tap */
 .theme-switch {
@@ -953,8 +966,7 @@ img { display: block; }
   .sbar-mid { padding: 0 6px; }
   .clock { font-size: 18px; }
   .situation { font-size: 31px; }
-  .sb-game { column-gap: 8px; }
-  .sb-side { min-width: 84px; }
+  .sb-list { grid-template-columns: minmax(0, 1fr); }
   .nums { grid-template-columns: 1fr 74px 74px; }
   .nums .v { font-size: 24px; }
   .drive { grid-template-columns: 56px 1fr 58px; column-gap: 8px; }
@@ -962,10 +974,10 @@ img { display: block; }
 }
 @media (min-width: 700px) {
   body { background: var(--page); }
-  .sb-team .score { font-size: 34px; }
 }
-/* a wide screen gets the week in two columns, the way a broadcast's score grid reads */
+/* a wide screen gets the week four tiles to a row, the way a broadcast's score grid reads */
 @media (min-width: 960px) {
   .view-scoreboard { max-width: 1040px; }
-  .view-scoreboard .sb-list { grid-template-columns: 1fr 1fr; column-gap: 14px; }
+  .view-scoreboard .sb-list { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .view-scoreboard .sb-game.is-wide { grid-column: span 2; }
 }
