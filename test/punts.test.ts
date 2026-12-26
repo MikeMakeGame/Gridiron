@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { buildGame } from '../src/espn/model';
 import type { EspnPlay, EspnSummary } from '../src/espn/types';
 import { compareRows, edge, tally } from '../src/stats/teamstats';
-import { puntsFromPlays, puntText } from '../src/stats/punts';
+import { puntAvg, puntsFromPlays } from '../src/stats/punts';
 
 const HOME = '1';
 const AWAY = '2';
@@ -60,7 +60,7 @@ const summary = (state: 'in' | 'post', players?: ReturnType<typeof punting>[]): 
 
 const punts = (s: EspnSummary, upto?: number) => {
   const r = compareRows(buildGame(s, { upto })).find((x) => x.key === 'punts')!;
-  return [r.away, r.home];
+  return [r.away, r.awaySub, r.home, r.homeSub];
 };
 
 describe('punts', () => {
@@ -72,25 +72,25 @@ describe('punts', () => {
 
   it('reads the punters’ lines in the box score when the game has them', () => {
     const s = summary('post', [punting(AWAY, '3', '105'), punting(HOME, '2', '80')]);
-    expect(punts(s)).toEqual(['3 · 35.0 avg', '2 · 40.0 avg']);
+    expect(punts(s)).toEqual(['3', '35.0 yd avg', '2', '40.0 yd avg']);
   });
 
   it('live, before a side has punted, its box score has no punting line: 0', () => {
     const s = summary('in', [punting(AWAY, '3', '101')]);
     s.drives!.previous![0].plays = PLAYS.filter((p) => p.start.team?.id === AWAY);
-    expect(punts(s)).toEqual(['3 · 33.7 avg', '0']);
+    expect(punts(s)).toEqual(['3', '33.7 yd avg', '0', undefined]);
   });
 
   it('stops where a replay is, whatever the final box score says', () => {
     const s = summary('post', [punting(AWAY, '3', '105'), punting(HOME, '2', '80')]);
-    expect(punts(s, 1)).toEqual(['1 · 48.0 avg', '0']);
-    expect(punts(s, 3)).toEqual(['1 · 48.0 avg', '1 · 40.0 avg']);
+    expect(punts(s, 1)).toEqual(['1', '48.0 yd avg', '0', undefined]);
+    expect(punts(s, 3)).toEqual(['1', '48.0 yd avg', '1', '40.0 yd avg']);
   });
 
   it('is nobody’s win: no better side, and not in the tally', () => {
     const rows = compareRows(buildGame(summary('post')));
     expect(edge(rows.find((r) => r.key === 'punts')!)).toBeNull();
     expect(tally(rows)).toEqual({ a: 0, h: 0 });
-    expect(puntText({ n: 0, yards: 0 })).toBe('0');
+    expect(puntAvg({ n: 0, yards: 0 })).toBeUndefined();
   });
 });

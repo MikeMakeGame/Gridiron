@@ -147,7 +147,7 @@ function Team({ team, standings, base, seasons }: { team: TeamInfo; standings: P
 const CLINCH_TEXT: Record<Clinch | 'none', string> = {
   division: 'Division won',
   playoffs: 'In the playoffs',
-  out: 'Out of the playoffs',
+  out: 'Eliminated',
   none: '',
 };
 
@@ -351,7 +351,7 @@ function HowTheyPlay({ team, rows, waiting, note, children }: { team: TeamInfo; 
       <Compare g={{ away: team, home: team }} lines={lines} shown={ROWS_SHOWN} heads={['Offense', 'Defense']} tips />
       {waiting}
       <p class="sec-note">
-        Regular season. Defense is what opponents do against them, so there green means they are held under the average.{note ? ` ${note}` : ''}
+        Regular season. Defense is what opponents do against them; green is good for this team on both sides.{note ? ` ${note}` : ''}
       </p>
     </>
   );

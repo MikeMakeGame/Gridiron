@@ -31,5 +31,5 @@ export function puntsOf(g: Pick<Game, 'plays' | 'box' | 'truncated'>, teamId: st
   return no < 0 || yds < 0 ? puntsFromPlays(g, teamId) : { n: sum(no), yards: sum(yds) };
 }
 
-/** "4 · 47.2 avg", or a bare "0". */
-export const puntText = (p: Punts): string => (p.n ? `${p.n} · ${(p.yards / p.n).toFixed(1)} avg` : '0');
+/** "47.2 yd avg", for under the count; nothing before the first punt. */
+export const puntAvg = (p: Punts): string | undefined => (p.n ? `${(p.yards / p.n).toFixed(1)} yd avg` : undefined);

@@ -1,6 +1,6 @@
 // ESPN's team box score, read as a head-to-head: each row says which side did better and by how much.
 import type { Game } from '../espn/model';
-import { puntsOf, puntText } from './punts';
+import { puntAvg, puntsOf } from './punts';
 
 export type Better = 'high' | 'low' | 'none';
 export type StatIcon = 'clock' | 'turnover' | 'flag' | 'sack' | null;
@@ -16,6 +16,9 @@ export interface CompareRow {
   hv: number;
   better: Better;
   icon: StatIcon;
+  /** A few quiet words under a side's number (a punt average). */
+  awaySub?: string;
+  homeSub?: string;
 }
 
 type Stats = Map<string, string>;
@@ -94,7 +97,7 @@ export function compareRows(g: Game): CompareRow[] {
   }));
   // ESPN's team stats have no punts; this row is counted apart (./punts), and in a replay stops where the replay is.
   const [pa, ph] = [puntsOf(g, g.away.id), puntsOf(g, g.home.id)];
-  rows.push({ key: 'punts', label: 'Punts', group: 'Finishing', away: puntText(pa), home: puntText(ph), av: pa.n, hv: ph.n, better: 'none', icon: null });
+  rows.push({ key: 'punts', label: 'Punts', group: 'Finishing', away: String(pa.n), home: String(ph.n), av: pa.n, hv: ph.n, better: 'none', icon: null, awaySub: puntAvg(pa), homeSub: puntAvg(ph) });
   return rows;
 }
 

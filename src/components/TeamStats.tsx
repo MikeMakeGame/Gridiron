@@ -50,6 +50,9 @@ export interface Line {
   /** Each side against the league average (../stats/baselines vsAverage); absent when there is nothing to compare. */
   am?: AvgMark | null;
   hm?: AvgMark | null;
+  /** A few quiet words under a side's number, where a stat has no average to show there. */
+  asub?: string;
+  hsub?: string;
 }
 
 const SHOWN = 8;
@@ -76,7 +79,7 @@ function toLine(r: CompareRow, avg?: AvgCtx): Line {
   const mark = (v: number, shown: string) => (avg && stat && shown !== '0/0' ? vsAverage(avg.base, avg.id, 'team', stat, v, avg.final) : null);
   return {
     key: r.key, label: r.label, away: r.away, home: r.home, av: r.av, hv: r.hv, win: edge(r), icon: r.icon, bar: true,
-    am: mark(r.av, r.away), hm: mark(r.hv, r.home),
+    am: mark(r.av, r.away), hm: mark(r.hv, r.home), asub: r.awaySub, hsub: r.homeSub,
   };
 }
 
@@ -169,6 +172,7 @@ export function Compare({
             <span class={`cmp-v away${l.win === 'a' ? ' is-better' : l.win === 'h' ? ' is-worse' : ''}`} style={teamVars(g.away)}>
               {l.away}
               <AvgD m={l.am} />
+              {l.asub && <small class="avg-d">{l.asub}</small>}
             </span>
             <span class="cmp-k">
               {l.icon && <Icon name={l.icon} size={13} />}
@@ -184,6 +188,7 @@ export function Compare({
             <span class={`cmp-v home${l.win === 'h' ? ' is-better' : l.win === 'a' ? ' is-worse' : ''}`} style={teamVars(g.home)}>
               {l.home}
               <AvgD m={l.hm} />
+              {l.hsub && <small class="avg-d">{l.hsub}</small>}
             </span>
             {l.bar && (
               <span class="cmp-bar">
