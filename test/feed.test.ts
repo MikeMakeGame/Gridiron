@@ -127,6 +127,33 @@ describe('one feed per game', () => {
     feed.stop();
   });
 
+  it('a clip ESPN drops for one answer stays on the page, once', async () => {
+    const clip = (id: number) => ({ id, headline: `Clip ${id}` });
+    const answers = [[1], [], [2, 1], [2]];
+    let n = 0;
+    const feed = new GameFeed(
+      {
+        id: '9',
+        getSummary: async () => ({ ...summaryAt('in'), videos: answers[Math.min(n++, 3)].map(clip) }) as unknown as EspnSummary,
+        getBoard: async () => ({ events: [] }) as EspnScoreboard,
+        polls: true,
+        onChange: () => {},
+      },
+      deps,
+    );
+    const shown = () => feed.current.summary.data?.videos?.map((v) => v.id);
+    feed.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(shown()).toEqual([1]);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(shown()).toEqual([1]);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(shown()).toEqual([2, 1]);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(shown()).toEqual([2, 1]);
+    feed.stop();
+  });
+
   it('a game that was over when it was opened is fetched once', async () => {
     const { feed, calls } = setup(() => 'post');
     feed.start();

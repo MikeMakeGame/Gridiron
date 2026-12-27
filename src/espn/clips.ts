@@ -50,6 +50,15 @@ function score(v: EspnVideo, p: Play): number {
   return s;
 }
 
+/** The newest answer's clips, plus any the page already had that this answer lacks: ESPN often drops a new clip for a
+ *  poll or two just after posting it (3 of the 6 in WSH-MIN, 12-26), and the page shouldn't blink with it. */
+export function keepClips(had: EspnVideo[] | undefined, now: EspnVideo[] | undefined): EspnVideo[] | undefined {
+  if (!had?.length || (now != null && !Array.isArray(now))) return now;
+  const ids = new Set((now ?? []).map((v) => v.id));
+  const missing = had.filter((v) => !ids.has(v.id));
+  return missing.length ? [...(now ?? []), ...missing] : now;
+}
+
 export function matchClips(videos: EspnVideo[] | undefined, plays: Play[]): GameClips {
   const byPlay = new Map<string, Clip>();
   const game: Clip[] = [];

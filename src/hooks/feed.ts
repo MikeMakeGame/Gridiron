@@ -9,6 +9,7 @@
 // One refresh (the pill) refreshes both; a returning tab wakes both; stop() stops both.
 import { Poller, waitMs, type NextPoll, type PollerDeps } from './poller';
 import { afterFinal, BREAK_MS, gameInterval } from '../espn/cadence';
+import { keepClips } from '../espn/clips';
 import type { EspnScoreboard, EspnSummary } from '../espn/types';
 
 /** How long an unreadable summary keeps the feed retrying at BREAK_MS on its own before the data's schedule rules. */
@@ -74,7 +75,8 @@ export class GameFeed {
           return this.retrying() ? soonerThan(next, BREAK_MS) : next;
         },
         onData: (s, at) => {
-          this.patch('summary', { data: s, error: null, retryAt: null, lastOk: at });
+          const data = { ...s, videos: keepClips(this.state.summary.data?.videos, s.videos) };
+          this.patch('summary', { data, error: null, retryAt: null, lastOk: at });
           this.follow(s);
         },
         onError: (error, retryAt) => this.patch('summary', { error, retryAt }),
