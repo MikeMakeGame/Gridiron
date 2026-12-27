@@ -77,7 +77,7 @@ function conv(s: string | undefined): string {
 
 function statsOf(g: Game, teamId: string): Stats | null {
   const t = g.box?.teams?.find((x) => x.team.id === teamId);
-  return t ? new Map(t.statistics.map((s) => [s.name, s.displayValue])) : null;
+  return t?.statistics ? new Map(t.statistics.map((s) => [s.name, s.displayValue])) : null;
 }
 
 export function compareRows(g: Game): CompareRow[] {

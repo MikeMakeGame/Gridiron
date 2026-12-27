@@ -81,6 +81,18 @@ const overturned = ROWS.map((p) =>
 
 const broken = ROWS.map((p) => (p.id === ROW.fourthConverted ? ({ id: p.id, type: p.type } as EspnPlay) : p));
 
+/** A final whose box score has a team with no stats, a player table with no rows, and one that isn't there. */
+function holes(alone = false): EspnSummary {
+  const s = game({ rows: ROWS });
+  const [a, b] = s.header.competitions[0].competitors.map((c) => c.team);
+  s.boxscore = {
+    teams: [null, { statistics: [] }, { team: a, statistics: [null] }, { team: b, statistics: [{ name: 'totalYards', displayValue: '200' }] }],
+    players: [{ team: a, statistics: [{ name: 'punting', labels: ['NO', 'YDS'], athletes: {} }] }, { team: b, statistics: [{ name: 'passing' }, null, { name: 'punting', labels: ['NO', 'YDS'] }] }],
+  } as unknown as EspnSummary['boxscore'];
+  if (alone) Object.assign(s.boxscore!, { teams: [{ team: a }, s.boxscore!.teams![3]] });
+  return s;
+}
+
 export const ODD_GAMES = {
   postponed: real(game({ rows: [], name: 'STATUS_POSTPONED', word: 'Postponed', completed: false, period: 0, score: [0, 0] })),
   'canceled midway': real(game({ rows: ROWS.slice(0, 16), name: 'STATUS_CANCELED', word: 'Canceled', completed: false, period: 2, score: [14, 3] })),
@@ -88,6 +100,8 @@ export const ODD_GAMES = {
   'a final with no plays': real(game({ rows: [] })),
   'won in overtime': real(game({ rows: overtime, word: 'Final/OT', period: 5, score: [16, 19] })),
   'won at 0:00, not yet final': real(game({ rows: lastSecond, state: 'in', name: 'STATUS_IN_PROGRESS', word: '0:00 - 4th', score: [16, 18] })),
+  'a box score with holes': real(holes()),
+  'a box score with one team': real(holes(true)),
   'an overturned call': real(game({ rows: overturned })),
   'a team still to be decided': real(tbd()),
   'one broken row': real(game({ rows: broken })),

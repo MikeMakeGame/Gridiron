@@ -1,6 +1,6 @@
 // The team page's reading of ESPN's answers, on small made-up ones in ESPN's format (real team codes, invented
 // results): the standings, the schedule and what's next, the season stats beside the league average, the leaders.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { asEvent, finalsOf, nextUp, placeOf, readLeaders, readSchedule, readStandings, readTeamStats, strip } from '../src/espn/team';
 import { soloTeam, teamByAbbr, teamFromHash, teamHash, TEAMS } from '../src/espn/teams';
 import { espnUrl } from '../src/espn/hosts';
@@ -185,6 +185,20 @@ describe('the schedule', () => {
       ['home', 'DEN', '6-2'],
     ]);
     expect(c.competitors[1].team.alternateColor).toBe(teamByAbbr('DEN')!.alternateColor);
+  });
+
+  it('leaves out one game it can’t read and keeps the rest of the season', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const whole = answer([...PLAYED, ...AHEAD]);
+    const odd = { ...whole, events: [...whole.events, null, { id: '9' }] };
+    expect(readSchedule('DEN', odd)).toMatchObject({ games: { length: whole.events.length }, leftOut: 2 });
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(readSchedule('DEN', whole).leftOut).toBe(0);
+    const [first, ...rest] = whole.events;
+    const holes = { ...first, competitions: [{ ...first.competitions[0], broadcasts: [null] }] };
+    const noSides = { ...first, id: '8', competitions: [{ ...first.competitions[0], competitors: {} }] };
+    expect(readSchedule('DEN', { ...whole, events: [holes, noSides, ...rest] })).toMatchObject({ games: { length: whole.events.length }, leftOut: 1 });
+    warn.mockRestore();
   });
 
   it('refuses a schedule of another shape, or another team’s', () => {

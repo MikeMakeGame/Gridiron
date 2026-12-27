@@ -32,7 +32,7 @@ interface Spec {
 const rate = (n: number, d: number) => (d > 0 ? n / d : null);
 const int = (f: (l: PlayerLine) => number): Pick<Spec, 'val' | 'show'> => ({ val: f, show: (l) => String(Math.round(f(l) * 2) / 2) });
 
-// MMG-CONTENT-IN-CODE: KEEP presentation (which stats each group shows, in what order), like the box score's columns.
+// In code on purpose: presentation (which stats each group shows, in what order), like the box score's columns.
 const SPECS: Record<PositionGroup, Spec[]> = {
   qb: [
     { label: 'Comp / att', stat: 'compPct', val: (l) => rate(l.comp, l.att), show: (l) => `${l.comp}/${l.att}` },

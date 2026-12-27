@@ -135,8 +135,8 @@ export interface EspnDrive {
 export interface EspnBoxPlayerCategory {
   name: string;
   text?: string;
-  labels: string[];
-  athletes: { athlete: { id: string; displayName: string; shortName?: string; position?: { abbreviation: string } }; stats: string[] }[];
+  labels?: string[];
+  athletes?: { athlete: { id: string; displayName: string; shortName?: string; position?: { abbreviation: string } }; stats: string[] }[];
 }
 
 export interface EspnVideo {
@@ -161,8 +161,8 @@ export interface EspnSummary {
   drives?: { previous?: EspnDrive[]; current?: EspnDrive };
   winprobability?: { playId: string; homeWinPercentage: number; tiePercentage?: number }[];
   boxscore?: {
-    teams?: { team: EspnTeam; statistics: { name: string; label?: string; displayValue: string }[] }[];
-    players?: { team: EspnTeam; statistics: EspnBoxPlayerCategory[] }[];
+    teams?: { team: EspnTeam; statistics?: { name: string; label?: string; displayValue: string }[] }[];
+    players?: { team: EspnTeam; statistics?: EspnBoxPlayerCategory[] }[];
   };
   scoringPlays?: EspnPlay[];
   /** Before kickoff: each team's last results, oldest first. */

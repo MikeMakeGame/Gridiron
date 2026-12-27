@@ -168,6 +168,8 @@ export interface TeamSchedule {
   now: number;
   bye: number | null;
   games: TeamGame[];
+  /** Games ESPN sent that can't be read, so they aren't in `games`; the page says so. */
+  leftOut: number;
 }
 
 interface RawScore {
@@ -207,11 +209,16 @@ const scoreOf = (s: RawSide): number | null => {
   return Number.isFinite(v) ? v : null;
 };
 
-function teamGame(e: RawEvent, abbr: string): TeamGame {
+/** Null when the game can't be read; the rest of the season still shows. */
+function teamGame(e: RawEvent, abbr: string): TeamGame | null {
   const c = e?.competitions?.[0];
-  const us = c?.competitors?.find((x) => x.team?.abbreviation === abbr);
-  const them = c?.competitors?.find((x) => x !== us);
-  if (!e?.id || !e.date || !c?.status?.type?.state || !us) throw new Error("ESPN sent a schedule we can't read");
+  const sides = Array.isArray(c?.competitors) ? c.competitors : [];
+  const us = sides.find((x) => x?.team?.abbreviation === abbr);
+  const them = sides.find((x) => x !== us);
+  if (!e?.id || !e.date || !c?.status?.type?.state || !us) {
+    console.warn(`Gridiron: ESPN sent a game ${abbr}'s schedule can't read (id ${JSON.stringify(e?.id ?? null)}); it is left out and the rest of the season shows`);
+    return null;
+  }
   const type = c.status.type;
   const state = type.state === 'post' && !type.completed ? 'off' : type.state;
   const a = scoreOf(us);
@@ -233,7 +240,7 @@ function teamGame(e: RawEvent, abbr: string): TeamGame {
     them: state === 'pre' || state === 'off' ? null : b,
     overtime: final && (c.status.period ?? 0) > 4,
     status: c.status,
-    tv: (c.broadcasts ?? []).map((x) => x.media?.shortName).filter((n): n is string => !!n),
+    tv: (Array.isArray(c.broadcasts) ? c.broadcasts : []).map((x) => x?.media?.shortName).filter((n): n is string => !!n),
     ...(e.frozen === false ? { frozen: false } : {}),
   };
 }
@@ -254,14 +261,18 @@ export function readSchedule(abbr: string, regular: unknown, post?: unknown): Te
   if (!Array.isArray(r?.events)) throw new Error("ESPN sent a schedule we can't read");
   const p = post as RawSchedule | undefined;
   if (p && !Array.isArray(p.events)) throw new Error("ESPN sent a schedule we can't read");
-  const games = [...r.events, ...(p?.events ?? [])]
+  const events = [...r.events, ...(p?.events ?? [])];
+  const games = events
     .map((e) => teamGame(e, abbr))
+    .filter((g): g is TeamGame => g != null)
     .sort((a, b) => a.seasonType - b.seasonType || a.week - b.week || a.date.localeCompare(b.date));
+  if (events.length && !games.length) throw new Error("ESPN sent a schedule we can't read");
   return {
     season: r.requestedSeason?.year ?? r.season?.year ?? 0,
     now: r.season?.type ?? REGULAR,
     bye: byeWeek(r.byeWeek, games),
     games,
+    leftOut: events.length - games.length,
   };
 }
 

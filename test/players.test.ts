@@ -195,7 +195,7 @@ onGame('the ledger against ESPN’s box score (one whole game)', () => {
     return { g, lines: playerLines(g), box: REAL!.boxscore!.players! };
   };
   const boxRow = (cat: string, name: string) => {
-    for (const t of at().box) for (const c of t.statistics) if (c.name === cat) for (const a of c.athletes) if (a.athlete.displayName === name) return a.stats;
+    for (const t of at().box) for (const c of t.statistics!) if (c.name === cat) for (const a of c.athletes!) if (a.athlete.displayName === name) return a.stats;
     throw new Error(`no ${cat} row for ${name}`);
   };
 
@@ -216,8 +216,8 @@ onGame('the ledger against ESPN’s box score (one whole game)', () => {
   it('credits sacks, interceptions and kicks to the right players', () => {
     const { lines, box } = at();
     for (const t of box) {
-      for (const c of t.statistics) {
-        for (const a of c.athletes) {
+      for (const c of t.statistics!) {
+        for (const a of c.athletes!) {
           const parts = a.athlete.displayName.split(' ');
           const short = `${parts[0][0]}.${parts.slice(1).join(' ')}`.replace(/ (II|III|Jr\.)$/, '');
           const l = lines.find((x) => x.teamId === t.team.id && x.name === short);
@@ -316,7 +316,7 @@ describe.skipIf(cached.length < ENOUGH)(`the ledger on every cached game (${cach
       const g = buildGame(s);
       const lines = playerLines(g);
       for (const t of [g.away, g.home]) {
-        const box = Number(g.box?.teams?.find((b) => b.team.id === t.id)?.statistics.find((x) => x.name === 'interceptions')?.displayValue);
+        const box = Number(g.box?.teams?.find((b) => b.team.id === t.id)?.statistics!.find((x) => x.name === 'interceptions')?.displayValue);
         const n = lines.reduce((sum, l) => sum + (l.teamId === t.id ? l.ints : 0), 0);
         if (Number.isFinite(box) && n !== box) off.push(`${file} ${t.abbr}: ${n}, box ${box}`);
       }
@@ -336,8 +336,8 @@ describe.skipIf(cached.length < ENOUGH)(`the ledger on every cached game (${cach
       const g: Game = buildGame(s, { ep: EP });
       const lines = playerLines(g);
       for (const t of s.boxscore?.players ?? []) {
-        for (const c of t.statistics) {
-          for (const a of c.athletes) {
+        for (const c of t.statistics!) {
+          for (const a of c.athletes!) {
             const at = a.athlete as { firstName?: string; lastName?: string; displayName: string };
             const last = (at.lastName ?? at.displayName.split(' ').slice(-1)[0]).replace(/\s+(Jr\.|Sr\.|II|III|IV)$/, '');
             const mine = lines.filter((l) => l.teamId === t.team.id && l.name.endsWith(last) && l.name.startsWith(at.firstName?.[0] ?? ''));

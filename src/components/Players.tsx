@@ -63,8 +63,8 @@ function BoxScore({ g }: { g: Game }) {
               <span {...teamTap(info.abbr)}>{info.name}</span>
             </h3>
             {cats.map((name) => {
-              const c = t.statistics.find((x) => x.name === name);
-              return c && c.athletes.length ? <CatTable key={name} c={c} /> : null;
+              const c = t.statistics?.find((x) => x?.name === name);
+              return c?.labels && c.athletes?.length ? <CatTable key={name} c={c} /> : null;
             })}
           </div>
         );
@@ -77,14 +77,14 @@ function BoxScore({ g }: { g: Game }) {
 }
 
 function CatTable({ c }: { c: EspnBoxPlayerCategory }) {
-  const rows = c.name === 'defensive' ? c.athletes.slice(0, 6) : c.athletes;
+  const rows = (c.athletes ?? []).slice(0, c.name === 'defensive' ? 6 : undefined);
   return (
     <table class="pl-table">
       <caption>{TITLE[c.name] ?? c.text ?? c.name}</caption>
       <thead>
         <tr>
           <th class="pl-name" scope="col" />
-          {c.labels.map((l) => (
+          {c.labels?.map((l) => (
             <th scope="col">{l}</th>
           ))}
         </tr>

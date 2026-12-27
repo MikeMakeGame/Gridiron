@@ -61,7 +61,7 @@ const PRIMARY = ['totalYards', 'netPassingYards', 'rushingYards', 'thirdDownEff'
 /** ESPN's team box score. It is always the whole game's, so a replay gives this the finished game, never its cut. */
 export function TeamStats({ g, avg }: { g: Game; avg?: AvgCtx }) {
   const rows = compareRows(g);
-  if (!rows.length) return <p class="empty">Team stats appear after kickoff.</p>;
+  if (!rows.length) return <p class="empty">{g.state === 'pre' ? 'Team stats appear after kickoff.' : 'ESPN has no team stats for this game right now.'}</p>;
   // The eight that answer the question first, in the order a broadcast shows them.
   const ordered = [...PRIMARY.map((k) => rows.find((r) => r.key === k)).filter(Boolean), ...rows.filter((r) => !PRIMARY.includes(r.key))] as CompareRow[];
   const t = tally(rows);

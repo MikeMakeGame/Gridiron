@@ -355,7 +355,7 @@ export interface Weights {
   xpMake: number;
 }
 
-// MMG-CONTENT-IN-CODE: KEEP the documented fallback for when data/baselines.json is missing or lacks a weight (both
+// In code on purpose: the documented fallback for when data/baselines.json is missing or lacks a weight (both
 // log); the nflverse build writes measured values there (these are its 2023-2025 output, built 2026-11-22). The one
 // fallback home: nothing below substitutes a value of its own.
 export const FALLBACK_WEIGHTS: Weights = {

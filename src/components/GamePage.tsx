@@ -918,7 +918,7 @@ function justScored(g: Game, events: Moment[]): Moment | null {
 
 // Giveaways so far. ESPN's box score is the truth, but in a replay it's the final one, so count the plays instead.
 function turnoverCounts(g: Game): { away: number; home: number } {
-  const fromBox = (id: string) => Number(g.box?.teams?.find((t) => t.team.id === id)?.statistics.find((s) => s.name === 'turnovers')?.displayValue);
+  const fromBox = (id: string) => Number(g.box?.teams?.find((t) => t.team?.id === id)?.statistics?.find((s) => s?.name === 'turnovers')?.displayValue);
   const a = fromBox(g.away.id);
   const h = fromBox(g.home.id);
   if (!g.truncated && Number.isFinite(a) && Number.isFinite(h)) return { away: a, home: h };

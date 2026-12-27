@@ -3,7 +3,8 @@
 // `date`, plus a little grace (ESPN flips the state a moment after the kick) and a random 0-15 s so every open page
 // doesn't ask in the same second. If it still says "pre" past the kickoff, it checks every 15 s for 15 minutes, then
 // every minute, and stops 4 hours after the kickoff time. Finals, postponed games and a week with nothing ahead are
-// fetched once and then left alone; the freshness pill fetches again on a tap. A game watched to its end is fetched
+// fetched once; the freshness pill fetches again on a tap, and a week or team page left open looks again once an hour
+// (../hooks/poller LOOK_MS). A game watched to its end is fetched
 // three more times, for its last highlights (`afterFinal`). Null stops the poller.
 import type { EspnScoreboard } from './types';
 import { clockWait, type NextPoll } from '../hooks/poller';

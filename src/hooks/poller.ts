@@ -58,6 +58,15 @@ export const DEFAULT_TIMEOUT = 10_000;
 export const MAX_WAIT = 3_600_000;
 /** A poller that has stopped (every game over) asks once more when the tab comes back to an answer this old. */
 export const STALE_MS = 30 * 60_000;
+/** A page on a screen that is never hidden gets no visibility event, so one that has stopped looks again this often. */
+export const LOOK_MS = 2 * STALE_MS;
+
+/** Look at a poller every LOOK_MS as if the reader had just come back (one still on its schedule, or in a hidden tab,
+ *  is left alone); returns the way to stop. */
+export function lookNowAndThen(p: { visibilityChanged(): void }): () => void {
+  const t = setInterval(() => p.visibilityChanged(), LOOK_MS);
+  return () => clearInterval(t);
+}
 
 /** An explicit Retry-After (seconds, or an HTTP date) in ms, between 0 and MAX_WAIT; null when it's missing or
  *  unreadable. "Retry-After: 0" (or a date already past) is 0: ask again on the normal schedule, not after a wait. */

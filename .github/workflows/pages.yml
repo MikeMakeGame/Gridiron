@@ -35,14 +35,19 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: '3.12'
+      # The checks on made-up games come first and must pass. No saved games are here yet.
+      - run: npm ci
+      - run: npm test
       - name: Cache finished-game ESPN summaries
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/espn
           key: espn-${{ github.run_id }}
           restore-keys: espn-
-      - run: npm ci
-      - run: npm test
+      # The same checks over every saved real game. One odd game is a warning here; it must not stop the site's update.
+      - name: Check every saved real game
+        run: npm test
+        continue-on-error: true
       # If nflverse is down, the site still deploys: live scores work, the EPA estimate and post-game numbers wait.
       - name: nflverse numbers (EP table + per-game advanced)
         run: python -X utf8 -I scripts/nflverse_build.py

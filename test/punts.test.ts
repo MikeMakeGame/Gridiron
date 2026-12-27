@@ -70,6 +70,13 @@ describe('punts', () => {
     expect(puntsFromPlays(g, HOME)).toEqual({ n: 1, yards: 40 });
   });
 
+  it('counts from the plays when a box score line is damaged', () => {
+    const bare = { ...punting(AWAY, '3', '105'), statistics: undefined };
+    const noRows = { ...punting(HOME, '2', '80'), statistics: [{ name: 'punting', labels: ['NO', 'YDS'] }] };
+    const s = summary('post', [bare, noRows] as unknown as ReturnType<typeof punting>[]);
+    expect(punts(s)).toEqual(['3', '33.7 yd avg', '1', '40.0 yd avg']);
+  });
+
   it('reads the punters’ lines in the box score when the game has them', () => {
     const s = summary('post', [punting(AWAY, '3', '105'), punting(HOME, '2', '80')]);
     expect(punts(s)).toEqual(['3', '35.0 yd avg', '2', '40.0 yd avg']);

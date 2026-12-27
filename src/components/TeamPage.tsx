@@ -1,7 +1,7 @@
 // One team's season: its record, every game as a strip (tap one to open it), what's next, its division, how it plays
-// against the league average, and its leaders. Everything is asked for once when the page opens and again on a tap of
-// the pill; nothing here polls (a game that's on now is one tap away, and its own page follows it live). Each part
-// loads, fails and recovers on its own.
+// against the league average, and its leaders. Everything is asked for once when the page opens, again on a tap of
+// the pill, and once an hour while the page stays open; nothing here follows a game live (one that's on now is a tap
+// away, and its own page does). Each part loads, fails and recovers on its own.
 import type { ComponentChildren } from 'preact';
 import { useEffect, useErrorBoundary, useState } from 'preact/hooks';
 import { getBaselines } from '../espn/api';
@@ -23,7 +23,7 @@ import { Footer, GameCard } from './Scoreboard';
 import { Compare, type Line } from './TeamStats';
 import './team.css';
 
-const once = () => null; // no next fetch: only the pill asks again, or coming back to the page after a while
+const once = () => null; // no next fetch: the pill asks again, coming back after a while does, and an open page does once an hour
 
 export function TeamPage({ abbr }: { abbr: string }) {
   // Asked for here, above the one team, so stepping through a division doesn't ask again.
@@ -219,21 +219,25 @@ const cellWeek = (g: TeamGame) => (g.seasonType === 2 ? String(g.week) : (ROUND.
 function Season({ s }: { s: TeamSchedule }) {
   const cells = strip(s);
   if (!cells.length) return <p class="tm-none">The schedule isn’t out yet.</p>;
+  const out = s.leftOut;
   return (
-    <ol class="tm-strip">
-      {cells.map((c) =>
-        c.type === 'bye' ? (
-          <li key="bye" class="tm-cell is-bye">
-            <span class="tm-wk">{c.week}</span>
-            <span class="tm-opp">Bye</span>
-          </li>
-        ) : (
-          <li key={c.game.id}>
-            <Cell g={c.game} />
-          </li>
-        ),
-      )}
-    </ol>
+    <>
+      <ol class="tm-strip">
+        {cells.map((c) =>
+          c.type === 'bye' ? (
+            <li key="bye" class="tm-cell is-bye">
+              <span class="tm-wk">{c.week}</span>
+              <span class="tm-opp">Bye</span>
+            </li>
+          ) : (
+            <li key={c.game.id}>
+              <Cell g={c.game} />
+            </li>
+          ),
+        )}
+      </ol>
+      {out > 0 && <p class="tm-none">{out === 1 ? 'One game is missing here: ESPN’s entry for it can’t be read.' : `${out} games are missing here: ESPN’s entries for them can’t be read.`}</p>}
+    </>
   );
 }
 

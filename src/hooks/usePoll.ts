@@ -2,7 +2,7 @@
 // backs off on errors without ever beating the normal schedule. The engine is ./poller (tested on its own).
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { SNAPSHOT } from '../espn/api';
-import { Poller, type NextPoll, type PollerDeps } from './poller';
+import { lookNowAndThen, Poller, type NextPoll, type PollerDeps } from './poller';
 
 export interface PollState<T> {
   data: T | null;
@@ -87,8 +87,10 @@ export function usePoll<T>(
     poller.current = p;
     p.start();
     const unwake = wakes(p);
+    const unlook = SNAPSHOT ? () => {} : lookNowAndThen(p);
     return () => {
       unwake();
+      unlook();
       p.stop();
       if (poller.current === p) poller.current = null;
     };

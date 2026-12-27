@@ -17,7 +17,8 @@ import { Icon } from './Icons';
 import { useKeys } from '../hooks/useKeys';
 import { TILE_LOGO_OPENS } from '../tuning';
 
-// Poll only while a listed game is live (see ../espn/cadence); otherwise one fetch, and the pill refetches on a tap.
+// Poll only while a listed game is live (see ../espn/cadence); otherwise one fetch, again on a tap of the pill,
+// and once an hour while the page stays open.
 const nextIn = (sb: EspnScoreboard): NextPoll => (SNAPSHOT ? null : boardInterval(sb));
 
 export function Scoreboard() {

@@ -23,11 +23,11 @@ export function puntsFromPlays(g: Pick<Game, 'plays'>, teamId: string): Punts {
 }
 
 export function puntsOf(g: Pick<Game, 'plays' | 'box' | 'truncated'>, teamId: string): Punts {
-  const line = g.truncated ? undefined : g.box?.players?.find((t) => t.team.id === teamId)?.statistics.find((c) => c.name === 'punting');
-  if (!line) return puntsFromPlays(g, teamId);
-  const at = (label: string) => line.labels.indexOf(label);
-  const [no, yds] = [at('NO'), at('YDS')];
-  const sum = (i: number) => line.athletes.reduce((n, a) => n + (Number(a.stats[i]) || 0), 0);
+  const line = g.truncated ? undefined : g.box?.players?.find((t) => t.team?.id === teamId)?.statistics?.find((c) => c?.name === 'punting');
+  const { labels, athletes } = line ?? {};
+  if (!labels || !athletes) return puntsFromPlays(g, teamId);
+  const [no, yds] = [labels.indexOf('NO'), labels.indexOf('YDS')];
+  const sum = (i: number) => athletes.reduce((n, a) => n + (Number(a?.stats?.[i]) || 0), 0);
   return no < 0 || yds < 0 ? puntsFromPlays(g, teamId) : { n: sum(no), yards: sum(yds) };
 }
 

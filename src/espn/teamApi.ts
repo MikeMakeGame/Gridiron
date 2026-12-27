@@ -1,5 +1,6 @@
-// The team page's reads. Each is asked for once when the page opens (and again on a tap of the pill), through the same
-// door as every other ESPN read (./api getJson: the shared cooldown, the plain-English errors). Nothing here polls.
+// The team page's reads. Each is asked for once when the page opens (again on a tap of the pill, and once an hour while
+// it stays open), through the same door as every other ESPN read (./api getJson: the shared cooldown, the plain-English
+// errors).
 import { ESPN, getJson, getOptional, SNAPSHOT } from './api';
 import { inPostseason, readLeaders, readSchedule, readStandings, readTeamStats, type LeaderGroup, type Standings, type TeamSchedule, type TeamSeasonStats } from './team';
 import { teamSeasonsProblem, type TeamSeasons } from '../stats/teamseason';

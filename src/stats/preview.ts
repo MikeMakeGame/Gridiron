@@ -29,7 +29,7 @@ export interface SeasonRow {
   win: 'a' | 'h' | null;
 }
 
-// MMG-CONTENT-IN-CODE: KEEP presentation (which of ESPN's averages show, in what order), like the box score's columns.
+// In code on purpose: presentation (which of ESPN's averages show, in what order), like the box score's columns.
 const ROWS: [name: string, label: string, better: 'high' | 'low'][] = [
   ['totalPointsPerGame', 'Points', 'high'],
   ['yardsPerGame', 'Total yards', 'high'],
@@ -41,7 +41,7 @@ const ROWS: [name: string, label: string, better: 'high' | 'low'][] = [
 
 /** The two teams' season averages side by side; a row either team lacks is left out. */
 export function seasonRows(g: Game): SeasonRow[] {
-  const stat = (teamId: string, name: string) => g.box?.teams?.find((t) => t.team.id === teamId)?.statistics.find((s) => s.name === name)?.displayValue;
+  const stat = (teamId: string, name: string) => g.box?.teams?.find((t) => t.team.id === teamId)?.statistics?.find((s) => s.name === name)?.displayValue;
   const out: SeasonRow[] = [];
   for (const [key, label, better] of ROWS) {
     const away = stat(g.away.id, key);

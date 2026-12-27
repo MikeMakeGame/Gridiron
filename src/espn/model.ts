@@ -150,7 +150,7 @@ function breakKind(typeText: string): BreakKind | null {
 }
 
 // ESPN's play text names teams by the NFL gamebook's codes, which differ from ESPN's own abbreviations for six
-// teams (found by comparing the two across every cached 2026 game). MMG-CONTENT-IN-CODE: KEEP a fixed fact of
+// teams (found by comparing the two across every cached 2026 game). In code on purpose: a fixed fact of
 // ESPN's feed format, not tuning; a code missing here is warned about once, never guessed.
 const GAMEBOOK_CODES: Record<string, string> = { ARZ: 'ARI', BLT: 'BAL', CLV: 'CLE', HST: 'HOU', LA: 'LAR', WAS: 'WSH' };
 const warnedCodes = new Set<string>();
@@ -202,7 +202,7 @@ function logoOf(t: EspnTeam): string {
 
 function recordOf(c: EspnCompetitor): string {
   const r = c.records ?? c.record;
-  return r?.find((x) => !x.type || x.type === 'total')?.summary ?? r?.[0]?.summary ?? '';
+  return r?.find((x) => x && (!x.type || x.type === 'total'))?.summary ?? r?.[0]?.summary ?? '';
 }
 
 const warnedColor = new Set<string>();
@@ -660,11 +660,25 @@ export function buildGame(s: EspnSummary, opts: BuildOptions = {}): Game {
         ? situationOf(truncated ? undefined : s.situation, lastPlay, home, away, truncated ? undefined : opts.timeouts)
         : null,
     lastPlay,
-    box: s.boxscore,
+    box: readBox(s.boxscore),
     truncated,
     seasonType,
     kickoff: comp.date,
   };
+}
+
+/** The box score without the entries that can't be read (a side with no team, an empty stat, a table that isn't a list),
+ *  so no reader of it has to look twice. */
+function readBox(b: EspnSummary['boxscore']): EspnSummary['boxscore'] {
+  const list = <T>(v: T[] | undefined): T[] | undefined => (Array.isArray(v) ? v.filter((x) => x != null) : undefined);
+  return (
+    b && {
+      teams: list(b.teams)?.filter((t) => t.team?.id).map((t) => ({ ...t, statistics: list(t.statistics) })),
+      players: list(b.players)
+        ?.filter((t) => t.team?.id)
+        .map((t) => ({ ...t, statistics: list(t.statistics)?.map((c) => ({ ...c, labels: list(c.labels), athletes: list(c.athletes) })) })),
+    }
+  );
 }
 
 /** ESPN files postponed and canceled games under 'post' as well, with `completed` false. A row named final is one,
